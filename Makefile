@@ -58,9 +58,10 @@ test: ensure-dist ensure-bun ## Run hub and agent tests, type-check the dashboar
 	cd agent && cargo test
 	cd client && bun run build
 
-lint: ensure-dist ## go vet, rustfmt check, clippy
+lint: ensure-dist ensure-bun ## go vet, rustfmt check, clippy, eslint
 	cd server && go vet ./...
 	cd agent && cargo fmt --check && cargo clippy --all-targets -- -D warnings
+	cd client && bun run lint
 
 fmt: ## Format Go and Rust code
 	cd server && gofmt -w .

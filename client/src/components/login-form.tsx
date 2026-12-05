@@ -11,8 +11,8 @@ import { Label } from "@/components/ui/label"
 import { useState } from "react"
 import api from "@/lib/api"
 import { useNavigate } from "react-router"
-import { useAtom } from "jotai"
-import { userAtom, User } from "@/atoms/user"
+import { useSetAtom } from "jotai"
+import { userAtom } from "@/atoms/user"
 
 
 export function LoginForm({
@@ -26,7 +26,7 @@ export function LoginForm({
   const [error, setError] = useState("")
   const navigate = useNavigate()
 
-  const [_, setUserAtom] = useAtom<User | null>(userAtom)
+  const setUserAtom = useSetAtom(userAtom)
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()

@@ -1,12 +1,12 @@
-import { userAtom,User } from "@/atoms/user";
+import { userAtom } from "@/atoms/user";
 import api from "@/lib/api"
-import { useAtom } from "jotai";
+import { useSetAtom } from "jotai";
 import { useState, useEffect } from "react"
 import { Navigate, Outlet } from "react-router"
 
 export default function ProtectedRoute() {
   const [isLogged, setIsLogged] = useState<boolean | null>(null); // 🔹 null for "loading" state
-  const [_, setUserAtom] = useAtom<User | null>(userAtom)
+  const setUserAtom = useSetAtom(userAtom)
 
   useEffect(() => {
     api.get("/profile")
