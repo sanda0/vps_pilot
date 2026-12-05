@@ -92,3 +92,54 @@ func mustExec(t *testing.T, db *sql.DB, query string) {
 		t.Fatalf("%s: %v", query, err)
 	}
 }
+
+// Users that exist before the user_roles migration were created as the
+// superuser and become admins; later rows default to viewer.
+func TestUserRolesMigrationMakesExistingUsersAdmin(t *testing.T) {
+	sqlDB, err := initSQLiteDB(filepath.Join(t.TempDir(), "operational.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sqlDB.Close()
+
+	if err := createMigrationsTable(sqlDB); err != nil {
+		t.Fatal(err)
+	}
+	migrations, err := loadMigrations(string(OperationalDB), &DefaultMigrationConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range migrations {
+		if m.Version >= "20261205000001" {
+			break
+		}
+		if err := applyMigration(sqlDB, m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mustExec(t, sqlDB, `INSERT INTO users (username, email, password_hash) VALUES ('admin', 'a@example.com', 'x')`)
+
+	if err := RunMigrations(sqlDB, string(OperationalDB)); err != nil {
+		t.Fatal(err)
+	}
+
+	var role string
+	if err := sqlDB.QueryRow(`SELECT role FROM users WHERE email = 'a@example.com'`).Scan(&role); err != nil {
+		t.Fatal(err)
+	}
+	if role != "admin" {
+		t.Errorf("existing user role = %q, want admin", role)
+	}
+
+	mustExec(t, sqlDB, `INSERT INTO users (username, email, password_hash) VALUES ('new', 'n@example.com', 'x')`)
+	if err := sqlDB.QueryRow(`SELECT role FROM users WHERE email = 'n@example.com'`).Scan(&role); err != nil {
+		t.Fatal(err)
+	}
+	if role != "viewer" {
+		t.Errorf("new user default role = %q, want viewer", role)
+	}
+
+	if _, err := sqlDB.Exec(`INSERT INTO users (username, email, password_hash, role) VALUES ('r', 'r@example.com', 'x', 'root')`); err == nil {
+		t.Error("expected the CHECK constraint to reject an unknown role")
+	}
+}

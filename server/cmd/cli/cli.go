@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/sanda0/vps_pilot/internal/db"
+	"github.com/sanda0/vps_pilot/internal/roles"
 	"github.com/sanda0/vps_pilot/internal/utils"
 )
 
@@ -53,6 +54,7 @@ func CreateSuperuser(ctx context.Context, repo *db.Repo) {
 		Email:        strings.Trim(email, "\n"),
 		PasswordHash: string(hashedPassword),
 		Username:     "admin",
+		Role:         string(roles.Admin),
 	})
 	if err != nil {
 		fmt.Println("Error creating user")

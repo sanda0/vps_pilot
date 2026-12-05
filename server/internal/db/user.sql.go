@@ -10,19 +10,25 @@ import (
 )
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (username, email, password_hash)
-VALUES (?, ?, ?)
-RETURNING id, username, email, password_hash, created_at, updated_at
+INSERT INTO users (username, email, password_hash, role)
+VALUES (?, ?, ?, ?)
+RETURNING id, username, email, password_hash, created_at, updated_at, role
 `
 
 type CreateUserParams struct {
 	Username     string `json:"username"`
 	Email        string `json:"email"`
 	PasswordHash string `json:"password_hash"`
+	Role         string `json:"role"`
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
-	row := q.queryRow(ctx, q.createUserStmt, createUser, arg.Username, arg.Email, arg.PasswordHash)
+	row := q.queryRow(ctx, q.createUserStmt, createUser,
+		arg.Username,
+		arg.Email,
+		arg.PasswordHash,
+		arg.Role,
+	)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -31,12 +37,13 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.PasswordHash,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Role,
 	)
 	return i, err
 }
 
 const findUserByEmail = `-- name: FindUserByEmail :one
-SELECT id, username, email, password_hash, created_at, updated_at FROM users WHERE email = ?
+SELECT id, username, email, password_hash, created_at, updated_at, role FROM users WHERE email = ?
 `
 
 func (q *Queries) FindUserByEmail(ctx context.Context, email string) (User, error) {
@@ -49,12 +56,13 @@ func (q *Queries) FindUserByEmail(ctx context.Context, email string) (User, erro
 		&i.PasswordHash,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Role,
 	)
 	return i, err
 }
 
 const findUserById = `-- name: FindUserById :one
-SELECT id, username, email, password_hash, created_at, updated_at FROM users WHERE id = ?
+SELECT id, username, email, password_hash, created_at, updated_at, role FROM users WHERE id = ?
 `
 
 func (q *Queries) FindUserById(ctx context.Context, id int64) (User, error) {
@@ -67,6 +75,7 @@ func (q *Queries) FindUserById(ctx context.Context, id int64) (User, error) {
 		&i.PasswordHash,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Role,
 	)
 	return i, err
 }
