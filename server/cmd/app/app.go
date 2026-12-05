@@ -78,7 +78,7 @@ func Run(ctx context.Context, repo *db.Repo, port string, enroll services.AgentE
 
 	//dashboard routes
 	dashboard := api.Group("/")
-	dashboard.Use(middleware.JwtAuthMiddleware())
+	dashboard.Use(middleware.JwtAuthMiddleware(repo.Queries))
 	{
 		dashboard.GET("/profile", userHandler.Profile)
 
