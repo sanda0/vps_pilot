@@ -47,6 +47,7 @@ func (u *userService) Login(form dto.UserLoginDto) (*dto.UserLoginResponseDto, e
 		ID:       int32(user.ID),
 		Email:    user.Email,
 		Username: user.Username,
+		Role:     user.Role,
 	}
 
 	return response, nil

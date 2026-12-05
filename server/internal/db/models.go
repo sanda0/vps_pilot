@@ -194,4 +194,5 @@ type User struct {
 	PasswordHash string        `json:"password_hash"`
 	CreatedAt    sql.NullInt64 `json:"created_at"`
 	UpdatedAt    sql.NullInt64 `json:"updated_at"`
+	Role         string        `json:"role"`
 }
