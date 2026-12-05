@@ -14,6 +14,7 @@ import (
 	"github.com/sanda0/vps_pilot/internal/db"
 	"github.com/sanda0/vps_pilot/internal/handlers"
 	"github.com/sanda0/vps_pilot/internal/middleware"
+	"github.com/sanda0/vps_pilot/internal/roles"
 	"github.com/sanda0/vps_pilot/internal/services"
 	"github.com/sanda0/vps_pilot/internal/utils"
 )
@@ -79,44 +80,47 @@ func Run(ctx context.Context, repo *db.Repo, port string, enroll services.AgentE
 	//dashboard routes
 	dashboard := api.Group("/")
 	dashboard.Use(middleware.JwtAuthMiddleware(repo.Queries))
+	// Signed-in users can read everything; changes need a role (see roles).
+	operator := middleware.RequireRole(roles.Operator)
+	admin := middleware.RequireRole(roles.Admin)
 	{
 		dashboard.GET("/profile", userHandler.Profile)
 
 		nodes := dashboard.Group("/nodes")
 		{
 			nodes.GET("", nodeHandler.GetNodes)
-			nodes.PUT("/change-name", nodeHandler.UpdateName)
+			nodes.PUT("/change-name", admin, nodeHandler.UpdateName)
 			nodes.GET("/:id", nodeHandler.GetNode)
 			nodes.GET("/ws/system-stat", nodeHandler.SystemStatWSHandler)
 			nodes.GET("/:id/projects", projectHandler.ListProjectsByNode)
-			nodes.POST("/join-tokens", nodeHandler.CreateJoinToken)
-			nodes.DELETE("/:id/key", nodeHandler.RevokeNodeKey)
+			nodes.POST("/join-tokens", admin, nodeHandler.CreateJoinToken)
+			nodes.DELETE("/:id/key", admin, nodeHandler.RevokeNodeKey)
 			nodes.GET("/:id/project-settings", projectScanHandler.Get)
-			nodes.PUT("/:id/project-settings", projectScanHandler.UpdateSettings)
-			nodes.POST("/:id/rescan-projects", projectScanHandler.Rescan)
-			nodes.POST("/:id/project-paths", projectScanHandler.AddPath)
-			nodes.DELETE("/:id/project-paths/:pathId", projectScanHandler.DeletePath)
+			nodes.PUT("/:id/project-settings", admin, projectScanHandler.UpdateSettings)
+			nodes.POST("/:id/rescan-projects", operator, projectScanHandler.Rescan)
+			nodes.POST("/:id/project-paths", admin, projectScanHandler.AddPath)
+			nodes.DELETE("/:id/project-paths/:pathId", admin, projectScanHandler.DeletePath)
 		}
 		alerts := dashboard.Group("/alerts")
 		{
 			alerts.GET("/:id", alertHandler.GetAlert)
-			alerts.POST("", alertHandler.CreateAlert)
+			alerts.POST("", operator, alertHandler.CreateAlert)
 			alerts.GET("", alertHandler.GetAlerts)
-			alerts.PUT("/activate", alertHandler.ActivateAlert)
-			alerts.PUT("/deactivate", alertHandler.DeactivateAlert)
-			alerts.DELETE("/:id", alertHandler.DeleteAlert)
-			alerts.PUT("", alertHandler.UpdateAlert)
+			alerts.PUT("/activate", operator, alertHandler.ActivateAlert)
+			alerts.PUT("/deactivate", operator, alertHandler.DeactivateAlert)
+			alerts.DELETE("/:id", operator, alertHandler.DeleteAlert)
+			alerts.PUT("", operator, alertHandler.UpdateAlert)
 		}
 		projects := dashboard.Group("/projects")
 		{
 			projects.GET("", projectHandler.ListProjects)
 			projects.GET("/:id", projectHandler.GetProject)
-			projects.DELETE("/:id", projectHandler.DeleteProject)
-			projects.POST("/:id/runs", commandRunHandler.Start)
+			projects.DELETE("/:id", admin, projectHandler.DeleteProject)
+			projects.POST("/:id/runs", operator, commandRunHandler.Start)
 			projects.GET("/:id/runs", commandRunHandler.List)
 			projects.GET("/:id/logs", logHandler.List)
 			projects.GET("/:id/logs/ws", logHandler.Watch)
-			projects.POST("/:id/backups", backupHandler.Start)
+			projects.POST("/:id/backups", operator, backupHandler.Start)
 			projects.GET("/:id/backups", backupHandler.List)
 			projects.GET("/:id/cron", cronHandler.Jobs)
 			projects.GET("/:id/cron/runs", cronHandler.Runs)
@@ -124,7 +128,7 @@ func Run(ctx context.Context, repo *db.Repo, port string, enroll services.AgentE
 		runs := dashboard.Group("/runs")
 		{
 			runs.GET("/:runId", commandRunHandler.Get)
-			runs.POST("/:runId/cancel", commandRunHandler.Cancel)
+			runs.POST("/:runId/cancel", operator, commandRunHandler.Cancel)
 			runs.GET("/:runId/ws", commandRunHandler.Watch)
 		}
 	}
