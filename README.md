@@ -339,9 +339,30 @@ vps_pilot/
 
 ---
 
-## 🐳 Docker Deployment (Coming Soon)
+## 🚀 Production Install
 
-Docker Compose setup will be available in a future release.
+On a Linux server, one command installs the latest release as a systemd
+service and creates the first admin. Given a domain, it also puts Nginx or
+Apache in front of the hub and gets an HTTPS certificate from Let's Encrypt
+(Debian and Ubuntu):
+
+```sh
+curl -fsSL https://vpspilot.dev/install-hub.sh | sudo sh
+```
+
+### 🐳 Docker
+
+From a clone of this repository:
+
+```sh
+echo "TOKEN_SECRET=$(openssl rand -hex 32)" > .env
+docker compose up -d --build
+docker compose exec hub /vps_pilot -create-superuser
+```
+
+The hub keeps its data in a named volume. See
+[Install the hub](https://vpspilot.dev/docs/install/) for both, and for
+moving an existing hub.
 
 ---
 
@@ -417,9 +438,9 @@ ls server/cmd/app/dist/
 - [x] Project backups (database + directories)
 - [x] Cron jobs declared per project
 - [x] Install script + systemd unit for the agent
-- [ ] Docker Compose deployment
-- [ ] Multi-user support with roles
-- [ ] Hub install script (Nginx or Apache, Let's Encrypt, systemd)
+- [x] Docker Compose deployment
+- [x] Multi-user support with roles
+- [x] Hub install script (Nginx or Apache, Let's Encrypt, systemd)
 - [ ] Service monitoring (systemd units, alerts on failure)
 - [ ] MCP server for Claude Code and Claude Desktop
 - [ ] API documentation (Swagger)
