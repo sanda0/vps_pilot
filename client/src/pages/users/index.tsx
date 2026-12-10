@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { useAtomValue } from "jotai";
-import { Loader2 } from "lucide-react";
+import { Loader2, UserPlus } from "lucide-react";
 import { userAtom } from "@/atoms/user";
 import { apiErrorMessage, usersApi } from "@/lib/api";
 import { roleAllows } from "@/lib/roles";
 import { DashboardUser } from "@/types/user";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { AddUserDialog } from "@/components/add-user-dialog";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -23,6 +25,7 @@ export default function UsersPage() {
   const [users, setUsers] = useState<DashboardUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
 
   const load = async () => {
     try {
@@ -58,7 +61,14 @@ export default function UsersPage() {
           <h1 className="text-3xl font-bold tracking-tight">Users</h1>
           <p className="text-muted-foreground max-w-2xl">{ROLE_HELP}</p>
         </div>
+        {isAdmin && (
+          <Button onClick={() => setAddOpen(true)}>
+            <UserPlus className="h-4 w-4" />
+            Add user
+          </Button>
+        )}
       </div>
+      <AddUserDialog open={addOpen} onOpenChange={setAddOpen} onAdded={(u) => setUsers((list) => [...list, u])} />
 
       {!isAdmin ? (
         <p className="text-muted-foreground">Only admins can manage users.</p>
