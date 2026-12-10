@@ -39,7 +39,7 @@ jobs:
 
       - name: Install frontend dependencies
         working-directory: ./client
-        run: bun install
+        run: bun install --frozen-lockfile
 
       - name: Build frontend
         working-directory: ./client

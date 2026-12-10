@@ -35,7 +35,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v1
-      - run: bun install
+      # Fails when bun.lock is stale, e.g. after a Dependabot npm bump (it only
+      # updates package-lock.json): run `bun install` on the branch and push.
+      - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bun run build
 
