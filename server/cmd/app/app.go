@@ -45,6 +45,7 @@ func Run(ctx context.Context, repo *db.Repo, port string, enroll services.AgentE
 
 	//init handlers
 	userHandler := handlers.NewAuthHandler(userService)
+	usersHandler := handlers.NewUserHandler(services.NewUserManagementService(ctx, repo))
 	nodeHandler := handlers.NewNodeHandler(nodeService)
 	alertHandler := handlers.NewAlertHandler(alertService)
 	projectHandler := handlers.NewProjectHandler(projectService)
@@ -130,6 +131,13 @@ func Run(ctx context.Context, repo *db.Repo, port string, enroll services.AgentE
 			runs.GET("/:runId", commandRunHandler.Get)
 			runs.POST("/:runId/cancel", operator, commandRunHandler.Cancel)
 			runs.GET("/:runId/ws", commandRunHandler.Watch)
+		}
+		users := dashboard.Group("/users", admin)
+		{
+			users.GET("", usersHandler.List)
+			users.POST("", usersHandler.Create)
+			users.PUT("/:id/role", usersHandler.UpdateRole)
+			users.DELETE("/:id", usersHandler.Delete)
 		}
 	}
 
