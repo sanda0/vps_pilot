@@ -16,7 +16,8 @@ type UserFinder interface {
 }
 
 // JwtAuthMiddleware accepts a request with a valid session token whose user
-// still exists, and sets user_id and user_role. The user is read on every
+// still exists and whose password hasn't been reset since the token was issued,
+// and sets user_id and user_role. The user is read on every
 // request so a removed user or a changed role takes effect immediately rather
 // than when the token expires.
 func JwtAuthMiddleware(users UserFinder) gin.HandlerFunc {
@@ -26,14 +27,14 @@ func JwtAuthMiddleware(users UserFinder) gin.HandlerFunc {
 			c.Abort()
 			return
 		}
-		id, err := utils.ExtractTokenID(c)
+		id, sessionVersion, err := utils.ExtractTokenID(c)
 		if err != nil {
 			c.String(http.StatusUnauthorized, err.Error())
 			c.Abort()
 			return
 		}
 		user, err := users.FindUserById(c.Request.Context(), int64(id))
-		if err != nil {
+		if err != nil || user.SessionVersion != sessionVersion {
 			c.String(http.StatusUnauthorized, "Unauthorized")
 			c.Abort()
 			return

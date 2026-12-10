@@ -188,11 +188,12 @@ type SystemStat struct {
 }
 
 type User struct {
-	ID           int64         `json:"id"`
-	Username     string        `json:"username"`
-	Email        string        `json:"email"`
-	PasswordHash string        `json:"password_hash"`
-	CreatedAt    sql.NullInt64 `json:"created_at"`
-	UpdatedAt    sql.NullInt64 `json:"updated_at"`
-	Role         string        `json:"role"`
+	ID             int64         `json:"id"`
+	Username       string        `json:"username"`
+	Email          string        `json:"email"`
+	PasswordHash   string        `json:"password_hash"`
+	CreatedAt      sql.NullInt64 `json:"created_at"`
+	UpdatedAt      sql.NullInt64 `json:"updated_at"`
+	Role           string        `json:"role"`
+	SessionVersion int64         `json:"session_version"`
 }

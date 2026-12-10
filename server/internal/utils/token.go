@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -52,10 +53,14 @@ func WarnTokenConfig() {
 	}
 }
 
-func GenerateToken(user_id int32) (string, error) {
+// GenerateToken issues a session token for a user. sessionVersion is the
+// user's users.session_version; a password reset bumps it, which ends the
+// sessions issued before.
+func GenerateToken(user_id int32, sessionVersion int64) (string, error) {
 	claims := jwt.MapClaims{}
 	claims["authorized"] = true
 	claims["user_id"] = user_id
+	claims["sv"] = sessionVersion
 	claims["exp"] = time.Now().Add(time.Minute * time.Duration(tokenLifespan())).Unix()
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
@@ -85,7 +90,10 @@ func TokenValid(c *gin.Context) error {
 	return nil
 }
 
-func ExtractTokenID(c *gin.Context) (int32, error) {
+// ExtractTokenID returns the user ID and session version in the request's
+// session token. Tokens issued before session versions existed carry none and
+// count as version 0.
+func ExtractTokenID(c *gin.Context) (int32, int64, error) {
 
 	tokenString := ExtractTokenFromHeader(c)
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
@@ -95,18 +103,19 @@ func ExtractTokenID(c *gin.Context) (int32, error) {
 		return []byte(getTokenSecret()), nil
 	})
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	claims, ok := token.Claims.(jwt.MapClaims)
 	if ok && token.Valid {
 		user_id := fmt.Sprintf("%v", claims["user_id"])
 		userID, err := strconv.ParseUint(user_id, 10, 64)
 		if err != nil {
-			return 0, err
+			return 0, 0, err
 		}
-		return int32(userID), nil
+		sv, _ := claims["sv"].(float64) // JSON numbers decode as float64
+		return int32(userID), int64(sv), nil
 	}
-	return 0, nil
+	return 0, 0, errors.New("invalid token")
 }
 
 // cookieSecure decides the cookie Secure flag. COOKIE_SECURE=true/false forces

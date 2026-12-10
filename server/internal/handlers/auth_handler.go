@@ -52,7 +52,7 @@ func (a *authHandler) Login(c *gin.Context) {
 		return
 	}
 
-	token, err := utils.GenerateToken(userResponse.ID)
+	token, err := utils.GenerateToken(userResponse.ID, userResponse.SessionVersion)
 	if err != nil {
 		utils.WriteTokenToCookie(c, "")
 		c.JSON(400, gin.H{"error": err.Error()})

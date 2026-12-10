@@ -30,7 +30,7 @@ func sign(t *testing.T, method jwt.SigningMethod, claims jwt.MapClaims, key any)
 
 func TestTokenRoundTrip(t *testing.T) {
 	t.Setenv("TOKEN_SECRET", "test-secret")
-	token, err := GenerateToken(42)
+	token, err := GenerateToken(42, 3)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,8 +38,8 @@ func TestTokenRoundTrip(t *testing.T) {
 	if err := TokenValid(c); err != nil {
 		t.Fatalf("valid token rejected: %v", err)
 	}
-	if id, err := ExtractTokenID(c); err != nil || id != 42 {
-		t.Fatalf("got user %d, err %v; want 42", id, err)
+	if id, sv, err := ExtractTokenID(c); err != nil || id != 42 || sv != 3 {
+		t.Fatalf("got user %d version %d, err %v; want 42 and 3", id, sv, err)
 	}
 }
 
@@ -54,7 +54,7 @@ func TestGenerateTokenInvalidLifespanNoLogSpam(t *testing.T) {
 	t.Cleanup(func() { log.SetOutput(prev) })
 
 	before := time.Now()
-	token, err := GenerateToken(7)
+	token, err := GenerateToken(7, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
