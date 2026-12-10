@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"net/mail"
@@ -17,6 +18,8 @@ import (
 var (
 	ErrUserNotFound = errors.New("user not found")
 	ErrUserExists   = errors.New("a user with this username or email already exists")
+	ErrLastAdmin    = errors.New("the hub must keep at least one admin")
+	ErrSelfChange   = errors.New("you can't change your own role or remove yourself; ask another admin")
 )
 
 // ErrInvalidUser wraps a validation message for a user field.
@@ -32,10 +35,12 @@ const (
 var usernamePattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 
 // UserManagementService lets admins list, add, change and remove dashboard
-// users. The routes are admin-only.
+// users. The routes are admin-only; actorID is the admin making the change.
 type UserManagementService interface {
 	List() ([]dto.UserDto, error)
 	Create(req dto.CreateUserRequest) (*dto.UserDto, error)
+	UpdateRole(actorID, id int64, role string) (*dto.UserDto, error)
+	Delete(actorID, id int64) error
 }
 
 type userManagementService struct {
@@ -100,6 +105,56 @@ var errInvalidRole = ErrInvalidUser{"role must be admin, operator or viewer"}
 func checkPassword(p string) error {
 	if len(p) < minPasswordLen || len(p) > maxPasswordLen {
 		return ErrInvalidUser{fmt.Sprintf("password must be %d to %d characters", minPasswordLen, maxPasswordLen)}
+	}
+	return nil
+}
+
+func (s *userManagementService) find(id int64) (db.User, error) {
+	u, err := s.repo.Queries.FindUserById(s.ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return u, ErrUserNotFound
+	}
+	return u, err
+}
+
+func (s *userManagementService) UpdateRole(actorID, id int64, role string) (*dto.UserDto, error) {
+	if !roles.Role(role).Valid() {
+		return nil, errInvalidRole
+	}
+	if actorID == id {
+		return nil, ErrSelfChange
+	}
+	if _, err := s.find(id); err != nil {
+		return nil, err
+	}
+	n, err := s.repo.Queries.UpdateUserRole(s.ctx, db.UpdateUserRoleParams{Role: role, ID: id})
+	if err != nil {
+		return nil, err
+	}
+	if n == 0 {
+		return nil, ErrLastAdmin
+	}
+	u, err := s.find(id)
+	if err != nil {
+		return nil, err
+	}
+	d := toUserDto(u)
+	return &d, nil
+}
+
+func (s *userManagementService) Delete(actorID, id int64) error {
+	if actorID == id {
+		return ErrSelfChange
+	}
+	if _, err := s.find(id); err != nil {
+		return err
+	}
+	n, err := s.repo.Queries.DeleteUser(s.ctx, id)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrLastAdmin
 	}
 	return nil
 }

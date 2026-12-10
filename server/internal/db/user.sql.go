@@ -42,6 +42,20 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
+const deleteUser = `-- name: DeleteUser :execrows
+DELETE FROM users
+WHERE users.id = ?
+  AND (users.role != 'admin' OR (SELECT COUNT(*) FROM users AS admins WHERE admins.role = 'admin') > 1)
+`
+
+func (q *Queries) DeleteUser(ctx context.Context, id int64) (int64, error) {
+	result, err := q.exec(ctx, q.deleteUserStmt, deleteUser, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const findUserByEmail = `-- name: FindUserByEmail :one
 SELECT id, username, email, password_hash, created_at, updated_at, role FROM users WHERE email = ?
 `
@@ -113,4 +127,28 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateUserRole = `-- name: UpdateUserRole :execrows
+
+UPDATE users SET role = ?1, updated_at = strftime('%s', 'now')
+WHERE users.id = ?2
+  AND (?1 = 'admin' OR users.role != 'admin'
+       OR (SELECT COUNT(*) FROM users AS admins WHERE admins.role = 'admin') > 1)
+`
+
+type UpdateUserRoleParams struct {
+	Role string `json:"role"`
+	ID   int64  `json:"id"`
+}
+
+// Each guarded write below changes nothing (0 rows) when it would leave the
+// hub without an admin. The check sits inside the statement, so two admins
+// demoting each other at once can't both succeed.
+func (q *Queries) UpdateUserRole(ctx context.Context, arg UpdateUserRoleParams) (int64, error) {
+	result, err := q.exec(ctx, q.updateUserRoleStmt, updateUserRole, arg.Role, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }

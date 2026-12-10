@@ -55,3 +55,51 @@ func TestUserManagementCreate(t *testing.T) {
 		t.Error("password not stored as a bcrypt hash of the input")
 	}
 }
+
+func TestUserManagementRoleAndDelete(t *testing.T) {
+	s := newUserManagement(t)
+	mk := func(name, role string) int64 {
+		u, err := s.Create(dto.CreateUserRequest{Username: name, Email: name + "@example.com", Password: "longenough", Role: role})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return u.ID
+	}
+	admin, viewer := mk("admin", "admin"), mk("viewer", "viewer")
+
+	if u, err := s.UpdateRole(admin, viewer, "operator"); err != nil || u.Role != "operator" {
+		t.Fatalf("UpdateRole = %+v, %v", u, err)
+	}
+	if _, err := s.UpdateRole(admin, admin, "viewer"); !errors.Is(err, ErrSelfChange) {
+		t.Errorf("self demote: err = %v, want ErrSelfChange", err)
+	}
+	if err := s.Delete(admin, admin); !errors.Is(err, ErrSelfChange) {
+		t.Errorf("self delete: err = %v, want ErrSelfChange", err)
+	}
+	if _, err := s.UpdateRole(admin, 99, "viewer"); !errors.Is(err, ErrUserNotFound) {
+		t.Errorf("missing user: err = %v, want ErrUserNotFound", err)
+	}
+	if _, err := s.UpdateRole(admin, viewer, "root"); err != errInvalidRole {
+		t.Errorf("bad role: err = %v", err)
+	}
+
+	// The routes only let admins in, so the last-admin guard is for races
+	// (an admin demoted while acting); call the service as a non-admin.
+	if _, err := s.UpdateRole(viewer, admin, "viewer"); !errors.Is(err, ErrLastAdmin) {
+		t.Errorf("demote last admin: err = %v, want ErrLastAdmin", err)
+	}
+	if err := s.Delete(viewer, admin); !errors.Is(err, ErrLastAdmin) {
+		t.Errorf("delete last admin: err = %v, want ErrLastAdmin", err)
+	}
+
+	second := mk("admin2", "admin")
+	if _, err := s.UpdateRole(admin, second, "viewer"); err != nil {
+		t.Errorf("demote one of two admins: %v", err)
+	}
+	if err := s.Delete(admin, viewer); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Delete(admin, viewer); !errors.Is(err, ErrUserNotFound) {
+		t.Errorf("delete twice: err = %v, want ErrUserNotFound", err)
+	}
+}
