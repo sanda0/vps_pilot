@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"os"
 	"path/filepath"
 
@@ -28,7 +29,8 @@ func main() {
 	}
 
 	// Parse flags first
-	port := flag.String("port", "8080", "port to listen on")
+	port := flag.String("port", envOr("HUB_PORT", "8080"), "dashboard and API port")
+	host := flag.String("host", os.Getenv("HUB_HOST"), "dashboard and API address; empty for all interfaces, 127.0.0.1 behind a reverse proxy")
 	createSuperuser := flag.Bool("create-superuser", false, "create superuser")
 	createMakefile := flag.Bool("create-makefile", false, "create makefile")
 	migrate := flag.Bool("migrate", false, "run database migrations")
@@ -110,7 +112,7 @@ func main() {
 	backups := tcpserver.NewBackups(ctx, repo, agents)
 	go tcpserver.StartTcpServer(ctx, repo, agents, runs, logs, backups, cert, *agentPort)
 
-	app.Run(ctx, repo, *port, services.AgentEnrollment{
+	app.Run(ctx, repo, net.JoinHostPort(*host, *port), services.AgentEnrollment{
 		Fingerprint: cert.Fingerprint,
 		AgentPort:   *agentPort,
 		Version:     Version,

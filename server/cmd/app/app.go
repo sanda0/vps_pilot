@@ -28,7 +28,7 @@ func hasEmbeddedUI() bool {
 	return err == nil
 }
 
-func Run(ctx context.Context, repo *db.Repo, port string, enroll services.AgentEnrollment, agents services.ProjectAgents, runner services.CommandRunner, logs services.LogReader, backups services.Backupper) {
+func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentEnrollment, agents services.ProjectAgents, runner services.CommandRunner, logs services.LogReader, backups services.Backupper) {
 
 	utils.WarnTokenConfig()
 
@@ -145,7 +145,7 @@ func Run(ctx context.Context, repo *db.Repo, port string, enroll services.AgentE
 	// Serve embedded static files
 	serveEmbeddedFiles(server)
 
-	server.Run(":" + port)
+	server.Run(addr)
 }
 
 // serveEmbeddedFiles serves the embedded frontend files
