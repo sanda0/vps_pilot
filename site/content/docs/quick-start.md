@@ -1,115 +1,66 @@
 ---
 title: Quick start
 weight: 10
-description: Build the hub, create your login and connect your first server in about ten minutes.
+description: Install the hub, log in and connect your first server in about ten minutes.
 ---
 
-There are no prebuilt releases yet, so you build VPS Pilot from source. You
-need:
+You need a Linux server for the hub (amd64 or arm64) with `sudo`, and the
+servers you want to watch. The hub can run on one of them. For the dashboard
+on its own domain over HTTPS, point the domain's DNS at the hub's server
+first.
 
-- [Go](https://go.dev/doc/install) 1.25 or newer, for the hub
-- [Bun](https://bun.sh/), for the dashboard
-- [Rust](https://rustup.rs/) (stable), for the agent
-- Git and OpenSSL
+## 1. Install the hub
 
-The agent runs on Linux. The hub runs anywhere Go does. More detail on each
-step is in [Building from source](/docs/building/).
-
-## 1. Clone the repository
+On the hub's server:
 
 ```sh
-git clone https://github.com/sanda0/vps_pilot.git
-cd vps_pilot
+curl -fsSL https://vpspilot.dev/install-hub.sh | sudo sh
 ```
 
-## 2. Build
+It installs the hub as a systemd service and asks for:
+
+- the first admin's email and password, which you log in with;
+- a domain, such as `vps.example.com`, or nothing to use port `8080`;
+- with a domain, Nginx or Apache, and whether to get a Let's Encrypt
+  certificate.
+
+Open ports `80`, `443` and `55001` in the firewall, or `8080` and `55001`
+without a domain. [Install the hub](/docs/install/) has the options for an
+unattended install, Docker Compose, and how to move a hub you already run.
+To build from source instead, see [Building from source](/docs/building/).
+
+## 2. Log in
+
+Open `https://vps.example.com` (or `http://<server>:8080`) and log in with
+the admin's email and password.
+
+## 3. Connect a server
+
+1. In the dashboard, open **Nodes → Add node**. It shows a command with a
+   join token. The token works once and expires after an hour.
+2. Run the command on the server you want to watch:
 
 ```sh
-./build.sh
+curl -fsSL https://vpspilot.dev/install-agent.sh \
+  | sudo VPS_PILOT_TOKEN=vpsp1.… sh -s -- --hub vps.example.com:55001
 ```
 
-`make build` does the same. The script installs the dashboard's dependencies
-if needed, builds the dashboard straight into `server/cmd/app/dist/`, compiles
-the hub with the dashboard embedded, and builds the agent (skipped if `cargo`
-isn't installed). You get two binaries:
-
-- `server/vps_pilot`: the hub
-- `agent/target/release/vps-pilot-agent`: the agent
-
-## 3. Configure the hub
-
-```sh
-cd server
-cp .env.example .env
-openssl rand -hex 32
-```
-
-Paste the random string into `.env` as `TOKEN_SECRET`. It signs dashboard
-logins.
-
-{{< callout warning >}}
-Don't skip `TOKEN_SECRET`. If it's empty, the hub falls back to a built-in
-default secret that anyone can read in the source code, and logs a warning.
-{{< /callout >}}
-
-The hub reads `.env` from the directory you start it in, and keeps its data
-in `./data` by default, so run the commands below from `server/`. Every
-setting is described in [Configuration](/docs/configuration/).
-
-## 4. Create your login
-
-```sh
-./vps_pilot -create-superuser
-```
-
-It asks for an email address and a password. You log in with the email. Note
-that the command prints both values back once it's done, so run it in a
-terminal nobody is watching.
-
-The database migrations run on every start. `./vps_pilot -migrate` runs them
-on their own and exits, if you want to do that first.
-
-## 5. Start the hub
-
-```sh
-./vps_pilot
-```
-
-The dashboard listens on port `8080` and the agent channel on `55001`. Use
-`./vps_pilot -port 9090` for another dashboard port.
-
-## 6. Open the dashboard
-
-Go to <http://localhost:8080> (or your server's address) and log in with the
-email and password from step 4.
-
-## 7. Connect a server
-
-1. In the dashboard, open **Nodes → Add node**. It shows a ready-to-run
-   command with a join token. The token works once and expires after an hour.
-2. Copy the agent binary to the server, for example to
-   `/usr/local/bin/vps-pilot-agent`.
-3. Run the command on the server. It saves its credentials under `/var/lib`,
-   so run it as root or add `--state` with a path you can write:
-
-```sh
-VPS_PILOT_TOKEN=vpsp1.… vps-pilot-agent --hub hub.example.com:55001
-```
-
-The host in the command is the one you opened the dashboard with. If that was
-`localhost`, replace it with an address the server can reach.
-
-The agent enrolls, saves its credentials to
-`/var/lib/vps-pilot-agent/state.json`, and starts sending stats every five
-seconds. It doesn't need the token again: later runs are just
-`vps-pilot-agent --hub hub.example.com`. The server must be able to reach the
-hub on port `55001`.
+The script installs the agent as a systemd service. The agent enrolls, saves
+its credentials in `/var/lib/vps-pilot-agent/state.json` and starts sending
+stats every five seconds; it doesn't need the token again. The server must
+be able to reach the hub on port `55001`.
 
 The new node appears under **Nodes**, named after the server's hostname.
 
+## 4. Invite your team
+
+Under **Settings → Users**, add an account for each person, as a viewer,
+an operator or an admin. See [Users and roles](/docs/users/).
+
 ## Next steps
 
-- Keep the agent running with systemd: see [Agent](/docs/agent/#run-it-with-systemd).
-- Put the dashboard behind HTTPS: see [Configuration](/docs/configuration/#run-the-hub-in-production).
-- Add a `config.vpspilot.json` to your projects: see [Projects](/docs/projects/).
+- Add a `config.vpspilot.json` to your projects to run commands, read logs,
+  back up and schedule cron jobs: see [Projects](/docs/projects/).
 - Get a message when a server runs hot: see [Alerts](/docs/alerts/).
+- Agent options and exit codes: see [Agent](/docs/agent/).
+- Every hub setting: see [Configuration](/docs/configuration/).

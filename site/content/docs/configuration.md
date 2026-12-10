@@ -1,11 +1,18 @@
 ---
 title: Configuration
 weight: 50
-description: The hub's .env settings, its command-line flags, what lives in the data directory, and how to run it behind HTTPS.
+description: The hub's settings, its command-line flags, and what lives in the data directory.
 ---
 
-The hub is configured with a `.env` file and a few command-line flags. The
-agent has its own options, listed on the [Agent](/docs/agent/#options) page.
+The hub is configured with environment settings and a few command-line
+flags. Where the settings live depends on how you [installed it](/docs/install/):
+
+- **Install script:** `/etc/vps-pilot-hub/hub.env`. Restart with
+  `sudo systemctl restart vps-pilot-hub` after a change.
+- **Docker Compose:** `.env` next to `compose.yaml`.
+- **From source:** a `.env` file, described below.
+
+The agent has its own options, listed on the [Agent](/docs/agent/#options) page.
 
 ## The .env file
 
@@ -25,7 +32,9 @@ variables always win over values in the file.
 | `TOKEN_SECRET` | built-in, insecure | Signs login sessions (JWT). Set a long random value: `openssl rand -hex 32`. |
 | `TOKEN_LIFESPAN` | `60` | Session lifetime in minutes. The example file sets `10080` (7 days). |
 | `COOKIE_SECURE` | automatic | The session cookie's `Secure` flag. Unset: on when the request came over HTTPS, directly or through a proxy that sets `X-Forwarded-Proto`. Set `true` or `false` to force it. |
-| `DB_PATH` | `./data` | Directory for the databases and the agent TLS certificate. A leading `~` means your home directory. |
+| `HUB_HOST` | all interfaces | Address the dashboard and API listen on. Set `127.0.0.1` when a reverse proxy on the same machine serves them. The `-host` flag overrides it. |
+| `HUB_PORT` | `8080` | Dashboard and API port. The `-port` flag overrides it. |
+| `DB_PATH` | `./data` | Directory for the databases and the agent TLS certificate. A leading `~` means your home directory. The install script's service sets `/var/lib/vps-pilot-hub`, and the Docker image `/data`. |
 | `TCP_SERVER_PORT` | `55001` | Agent channel port. The `-agent-port` flag overrides it. |
 | `MAIL_HOST` | none | SMTP server for email alerts. |
 | `MAIL_PORT` | none | SMTP port. The example file sets `587`. |
@@ -46,18 +55,20 @@ email and logs why. See [Alerts](/docs/alerts/#email).
 
 | Flag | Default | Description |
 | --- | --- | --- |
-| `-port` | `8080` | Dashboard and API port. |
+| `-port` | `8080` | Dashboard and API port. Falls back to `HUB_PORT`. |
+| `-host` | all interfaces | Dashboard and API address. Falls back to `HUB_HOST`. |
 | `-agent-port` | `55001` | Agent channel (TLS) port. Falls back to `TCP_SERVER_PORT`. |
 | `-agent-tls-cert`, `-agent-tls-key` | self-signed in `$DB_PATH/tls` | Your own certificate and key for the agent channel. Set both or neither. |
 | `-migrate` | | Apply database migrations and exit. |
-| `-create-superuser` | | Create a login (email and password) and exit. |
+| `-create-superuser` | | Create an admin login (email and password) and exit. |
 | `-create-makefile` | | Write a `makefile` with hub tasks to the current directory and exit. |
 
 ```sh
 ./vps_pilot -port 3000            # dashboard on :3000
 ./vps_pilot -agent-port 6000      # agent channel on :6000
 ./vps_pilot -migrate              # migrate and exit
-./vps_pilot -create-superuser     # add a login
+./vps_pilot -host 127.0.0.1       # only reachable from this machine
+./vps_pilot -create-superuser     # add an admin
 ```
 
 Migrations also run automatically every time the hub starts.
@@ -79,40 +90,10 @@ Metrics are kept for **7 days**. Once an hour the hub deletes anything older.
 
 ## Run the hub in production
 
-Serve the dashboard over HTTPS with a reverse proxy in front of port `8080`.
-The metrics charts use a WebSocket (`/api/v1/nodes/ws/system-stat`), so the
-proxy must pass WebSocket upgrades. Caddy does that out of the box:
-
-```text
-vps.example.com {
-	reverse_proxy 127.0.0.1:8080
-}
-```
-
-The agent channel on `55001` is TLS already and doesn't go through the proxy.
-Open it to your servers only, if your firewall allows that. The
-[Security](/docs/security/#checklist) page has the full checklist.
-
-A minimal systemd unit for the hub. `WorkingDirectory` matters, because that's
-where the hub looks for `.env` and, by default, `./data`:
-
-```ini
-# /etc/systemd/system/vps-pilot.service
-[Unit]
-Description=VPS Pilot hub
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-User=vpspilot
-WorkingDirectory=/opt/vps-pilot
-ExecStart=/opt/vps-pilot/vps_pilot
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-```
-
-{{< callout soon >}}
-A Docker Compose setup is planned.
-{{< /callout >}}
+Use the [install script](/docs/install/) or [Docker Compose](/docs/install/#with-docker-compose).
+The script can put the dashboard on a domain behind Nginx or Apache with
+HTTPS, and [Install the hub](/docs/install/#a-reverse-proxy-by-hand) shows
+what any other proxy needs. The agent channel on `55001` is TLS already and
+doesn't go through the proxy. Open it to your servers only, if your firewall
+allows that. The [Security](/docs/security/#checklist) page has the full
+checklist.
