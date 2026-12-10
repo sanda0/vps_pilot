@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/sanda0/vps_pilot/internal/db"
 	"github.com/sanda0/vps_pilot/internal/dto"
@@ -40,8 +39,6 @@ func (u *userService) Login(form dto.UserLoginDto) (*dto.UserLoginResponseDto, e
 		return nil, err
 
 	}
-
-	fmt.Println("user", user)
 
 	response := &dto.UserLoginResponseDto{
 		ID:             int32(user.ID),

@@ -225,7 +225,7 @@ create_admin() {
 		*"
 "*) die "the email and password can't contain line breaks" ;;
 	esac
-	# The command prints the password it read; keep that out of the terminal.
+	# Keep the command's prompts out of the terminal; its last line says if it worked.
 	out=$(cd "$DATA_DIR" && printf '%s\n%s\n' "$email" "$password" |
 		runuser -u "$SVC_USER" -- env DB_PATH="$DATA_DIR" "$BIN" -create-superuser 2>&1) || true
 	case "$out" in

@@ -104,8 +104,8 @@ server owner starts it with `--allow-any-project-path`.
 
 ## Known limitations
 
-- `-create-superuser` prints the password back to the terminal once the user
-  is created.
+- `-create-superuser` shows the password as you type it. The install script
+  hides it.
 - The hub doesn't verify the SMTP server's TLS certificate when it sends
   email alerts.
 - Alert webhook URLs are stored in the hub's database in plain text, like the

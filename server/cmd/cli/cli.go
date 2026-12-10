@@ -42,8 +42,6 @@ func CreateSuperuser(ctx context.Context, repo *db.Repo) {
 	fmt.Print("Enter password: ")
 	password, _ := reader.ReadString('\n')
 
-	fmt.Printf("Superuser created with email: %s and password: %s\n", email, password)
-
 	hashedPassword, err := utils.HashString(strings.Trim(password, "\n"))
 	if err != nil {
 		fmt.Println("Error hashing password")
