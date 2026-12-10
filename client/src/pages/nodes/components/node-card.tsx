@@ -28,9 +28,9 @@ export function NodeCard(props: NodeCardProps) {
               <Server></Server> {props.data.name}
             </div>
             <div className="flex items-center gap-2">
-              <Button size="icon" variant="outline" onClick={()=>props.onEdit?.(props.data.id,props.data.name)}>
+              {props.onEdit && <Button size="icon" variant="outline" onClick={()=>props.onEdit?.(props.data.id,props.data.name)}>
                 <Edit></Edit>
-              </Button>
+              </Button>}
               <Button size="icon" variant="outline" onClick={()=>props.onView?.(props.data.id)}>
                 <Telescope></Telescope>
               </Button>

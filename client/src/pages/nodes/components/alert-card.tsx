@@ -31,9 +31,9 @@ export default function AlertCard(props: AlertCardProps) {
 
           </div>
           <div className="flex gap-2">
-            <Button size={"icon"} variant={"secondary"} onClick={() => { props.onEditClick?.(props.id) }}><Edit></Edit></Button>
+            {props.onEditClick && <Button size={"icon"} variant={"secondary"} onClick={() => { props.onEditClick?.(props.id) }}><Edit></Edit></Button>}
 
-            <AlertDialog>
+            {props.onDeleteClick && <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button size={"icon"} variant={"destructive"}><Trash2></Trash2></Button>
               </AlertDialogTrigger>
@@ -49,7 +49,7 @@ export default function AlertCard(props: AlertCardProps) {
                   <AlertDialogAction onClick={() => { props.onDeleteClick?.(props.id) }} >Continue</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
-            </AlertDialog>
+            </AlertDialog>}
           </div>
         </div>
         <div className="flex justify-between">

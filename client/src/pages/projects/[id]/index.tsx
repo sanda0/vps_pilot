@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useCan } from "@/hooks/use-role";
 import { useParams, Link, useNavigate } from "react-router";
 import { projectsApi } from "@/lib/api";
 import { Project } from "@/types/project";
@@ -37,6 +38,7 @@ import {
 } from "@/components/ui/breadcrumb";
 
 export default function ProjectDetailsPage() {
+  const isAdmin = useCan("admin");
   const { id } = useParams<{ id: string }>();
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
@@ -150,10 +152,12 @@ export default function ProjectDetailsPage() {
             )}
           </div>
         </div>
-        <Button variant="destructive" onClick={() => setDeleteDialogOpen(true)}>
-          <Trash2 className="mr-2 h-4 w-4" />
-          Remove
-        </Button>
+        {isAdmin && (
+          <Button variant="destructive" onClick={() => setDeleteDialogOpen(true)}>
+            <Trash2 className="mr-2 h-4 w-4" />
+            Remove
+          </Button>
+        )}
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useCan } from "@/hooks/use-role";
 import { formatDistanceToNow } from "date-fns";
 import { AlertTriangle, Archive, Loader2 } from "lucide-react";
 import {
@@ -85,6 +86,7 @@ function BackupHistory({ runs }: { runs: BackupRun[] }) {
 
 // What a project backs up and where, Back up now, and its recent backups.
 export function ProjectBackups({ project, backups }: { project: Project; backups: ProjectBackup }) {
+  const canBackUp = useCan("operator");
   const { toast } = useToast();
   const [runs, setRuns] = useState<BackupRun[]>([]);
   const [error, setError] = useState("");
@@ -157,10 +159,12 @@ export function ProjectBackups({ project, backups }: { project: Project; backups
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={() => setConfirming(true)} disabled={starting || running}>
-          <Archive className="mr-2 h-4 w-4" />
-          Back up now
-        </Button>
+        {canBackUp && (
+          <Button onClick={() => setConfirming(true)} disabled={starting || running}>
+            <Archive className="mr-2 h-4 w-4" />
+            Back up now
+          </Button>
+        )}
         {running && <span className="text-sm text-muted-foreground">A backup is running…</span>}
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}

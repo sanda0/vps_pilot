@@ -1,4 +1,5 @@
 import { NodeCard } from "@/pages/nodes/components/node-card";
+import { useCan } from "@/hooks/use-role";
 
 import api from "@/lib/api";
 import { Plus, Server } from "lucide-react";
@@ -12,6 +13,7 @@ import { NodeSysInfo } from "@/types/node_type";
 
 
 export default function NodesIndex() {
+  const isAdmin = useCan("admin");
 
   const [nodes, setNodes] = useState<NodeSysInfo[]>([])
   const [currentEditNodeId, setCurrentEditNodeId] = useState<number | null>(null)
@@ -56,17 +58,17 @@ export default function NodesIndex() {
 
         <div className="flex items-center justify-between h-full px-4">
           <div className="flex items-center gap-2 text-2xl font-semibold"><Server className="w-6 h-6"></Server> Nodes</div>
-          <Button onClick={() => setOpenJoinDialog(true)}><Plus className="w-4 h-4" /> Add node</Button>
+          {isAdmin && <Button onClick={() => setOpenJoinDialog(true)}><Plus className="w-4 h-4" /> Add node</Button>}
         </div>
       </div>
       <div className="w-full h-full mx-auto rounded-xl " >
         <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3">
           {nodes.map((node) => (
-            <NodeCard key={node.id} data={node} onEdit={(id, name) => {
+            <NodeCard key={node.id} data={node} onEdit={isAdmin ? (id, name) => {
               setCurrentEditNodeId(id);
               setCurrentEditNodeName(name);
-              setOpenEditDialog(true);    
-            }}
+              setOpenEditDialog(true);
+            } : undefined}
             onView={handleView}
             ></NodeCard>
           ))}

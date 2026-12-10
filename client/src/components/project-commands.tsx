@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useCan } from "@/hooks/use-role";
 import { ChevronLeft, ChevronRight, Play } from "lucide-react";
 import {
   AlertDialog,
@@ -24,6 +25,7 @@ const PAGE_SIZE = 10;
 // A project's commands with their Run buttons, the selected run's output,
 // and the history of runs, a page at a time.
 export function ProjectCommands({ project }: { project: Project }) {
+  const canRun = useCan("operator");
   const { toast } = useToast();
   const [runs, setRuns] = useState<CommandRun[]>([]);
   const [hasOlder, setHasOlder] = useState(false);
@@ -85,10 +87,12 @@ export function ProjectCommands({ project }: { project: Project }) {
               <p className="truncate text-sm font-medium">{cmd.name}</p>
               <p className="truncate font-mono text-xs text-muted-foreground">{cmd.command}</p>
             </div>
-            <Button size="sm" variant="outline" onClick={() => setConfirmCommand(cmd.name)}>
-              <Play className="mr-1 h-3 w-3" />
-              Run
-            </Button>
+            {canRun && (
+              <Button size="sm" variant="outline" onClick={() => setConfirmCommand(cmd.name)}>
+                <Play className="mr-1 h-3 w-3" />
+                Run
+              </Button>
+            )}
           </li>
         ))}
       </ul>

@@ -1,6 +1,7 @@
 
 
 import api, { nodesApi } from '@/lib/api';
+import { useCan } from "@/hooks/use-role";
 import { NodeData } from '@/types/node_type';
 import { KeyRound, RotateCcw, Server, ShieldOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -24,6 +25,7 @@ import {
 } from '@/components/ui/alert-dialog';
 
 export default function NodeView() {
+  const isAdmin = useCan("admin");
   const { id } = useParams<{ id: string }>();
   const [node, setNode] = useState<NodeData | null>(null);
   const [openJoinDialog, setOpenJoinDialog] = useState(false);
@@ -78,12 +80,14 @@ export default function NodeView() {
             <span className="text-sm font-normal text-gray-500"><span className="font-mono italic">{node?.ip}</span>{node && <> · {nodeStatusText(node)}</>}</span>
           </div></div>
         <div className="flex gap-2">
-          <TooltipWarper tooltipContent={<p>Re-enroll agent</p>} >
-            <Button size={"icon"} variant="outline" onClick={() => setOpenJoinDialog(true)}><KeyRound></KeyRound></Button>
-          </TooltipWarper>
-          <TooltipWarper tooltipContent={<p>Revoke agent key</p>} >
-            <Button size={"icon"} variant="outline" onClick={() => setOpenRevokeDialog(true)}><ShieldOff></ShieldOff></Button>
-          </TooltipWarper>
+          {isAdmin && <>
+            <TooltipWarper tooltipContent={<p>Re-enroll agent</p>} >
+              <Button size={"icon"} variant="outline" onClick={() => setOpenJoinDialog(true)}><KeyRound></KeyRound></Button>
+            </TooltipWarper>
+            <TooltipWarper tooltipContent={<p>Revoke agent key</p>} >
+              <Button size={"icon"} variant="outline" onClick={() => setOpenRevokeDialog(true)}><ShieldOff></ShieldOff></Button>
+            </TooltipWarper>
+          </>}
           <TooltipWarper tooltipContent={<p>Reboot</p>} >
             <Button size={"icon"} variant="outline" onClick={() => { }}><RotateCcw></RotateCcw></Button>
           </TooltipWarper>

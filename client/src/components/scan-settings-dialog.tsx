@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useCan } from "@/hooks/use-role";
 import { formatDistanceToNow } from "date-fns";
 import { RefreshCw } from "lucide-react";
 import { apiErrorMessage, projectScanApi } from "@/lib/api";
@@ -45,6 +46,8 @@ interface ScanSettingsDialogProps {
 // Per-node project search settings: auto scan on/off, interval, rescan now,
 // manual paths and the problems from the last scan.
 export function ScanSettingsDialog({ open, onOpenChange }: ScanSettingsDialogProps) {
+  const canRescan = useCan("operator");
+  const isAdmin = useCan("admin");
   const [nodeId, setNodeId] = useState<number | null>(null);
   const [scan, setScan] = useState<ProjectScan | null>(null);
   const [autoScan, setAutoScan] = useState(true);
@@ -123,10 +126,12 @@ export function ScanSettingsDialog({ open, onOpenChange }: ScanSettingsDialogPro
                       : "Not scanned yet"}
                   </span>
                 </div>
-                <Button variant="outline" size="sm" onClick={rescan} disabled={busy || !scan.online}>
-                  <RefreshCw className="h-4 w-4" />
-                  Rescan now
-                </Button>
+                {canRescan && (
+                  <Button variant="outline" size="sm" onClick={rescan} disabled={busy || !scan.online}>
+                    <RefreshCw className="h-4 w-4" />
+                    Rescan now
+                  </Button>
+                )}
               </div>
 
               <div className="flex items-center justify-between gap-4">
@@ -134,12 +139,12 @@ export function ScanSettingsDialog({ open, onOpenChange }: ScanSettingsDialogPro
                   <Label htmlFor="auto-scan">Automatic scan</Label>
                   <p className="text-sm text-muted-foreground">Search again on a schedule to pick up new or changed projects.</p>
                 </div>
-                <Switch id="auto-scan" checked={autoScan} onCheckedChange={setAutoScan} />
+                <Switch id="auto-scan" checked={autoScan} onCheckedChange={setAutoScan} disabled={!isAdmin} />
               </div>
 
               <div className="grid gap-2">
                 <Label>Interval</Label>
-                <Select value={String(scanInterval)} onValueChange={(v) => setScanInterval(Number(v))} disabled={!autoScan}>
+                <Select value={String(scanInterval)} onValueChange={(v) => setScanInterval(Number(v))} disabled={!autoScan || !isAdmin}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -151,14 +156,14 @@ export function ScanSettingsDialog({ open, onOpenChange }: ScanSettingsDialogPro
                 </Select>
               </div>
 
-              <ScanPathsAndErrors scan={scan} busy={busy} onRemovePath={removePath} />
+              <ScanPathsAndErrors scan={scan} busy={busy} onRemovePath={isAdmin ? removePath : undefined} />
             </>
           )}
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
-          <Button onClick={save} disabled={busy || !changed}>Save</Button>
+          {isAdmin && <Button onClick={save} disabled={busy || !changed}>Save</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
