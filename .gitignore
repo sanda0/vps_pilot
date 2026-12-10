@@ -3,3 +3,6 @@ site/public/
 site/resources/_gen/
 site/.hugo_build.lock
 site/hugo_stats.json
+
+# docker compose settings (TOKEN_SECRET)
+/.env
