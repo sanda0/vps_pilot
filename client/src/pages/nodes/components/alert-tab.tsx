@@ -42,7 +42,6 @@ export default function AlertTab() {
     api.get(`/alerts/${id}`).then((res) => {
       setCurrentAlert(res.data.data)
       setFromDilaog(true)
-      console.log(res.data.data)
     })
 
   }
