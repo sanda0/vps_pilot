@@ -6,6 +6,8 @@ User-facing changes to VPS Pilot. The format follows
 
 ## Unreleased
 
+## v0.7.0 - 2026-12-10
+
 ### Upgrade notes
 - Upgrading the hub adds `role` and `session_version` columns to `users` on
   start. Every existing user becomes an **admin**, so nobody loses access;
@@ -45,6 +47,10 @@ User-facing changes to VPS Pilot. The format follows
 ### Changed
 - Removing a user or changing their role takes effect on their next
   request, not when their session expires.
+
+### Security
+- The hub no longer writes a user's password hash to its log when they sign
+  in, and `-create-superuser` no longer prints the new password.
 
 ## v0.6.0 - 2026-11-07
 
