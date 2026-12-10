@@ -32,7 +32,6 @@ export default function MetricsTab() {
     wsRef.current = ws;
   
     ws.onopen = () => {
-      console.log('WebSocket connection opened');
       // Send initial query
       ws.send(JSON.stringify({ id: Number(id), time_range: timeRangeRef.current }));
   
@@ -58,14 +57,12 @@ export default function MetricsTab() {
     };
   
     ws.onclose = () => {
-      console.log('WebSocket connection closed');
       if (timerRef.current) {
         clearInterval(timerRef.current);
       }
     };
   
     return () => {
-      console.log('Cleaning up WebSocket');
       if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
         ws.close();
       }
@@ -78,7 +75,6 @@ export default function MetricsTab() {
   // Send new query immediately when time range changes
   useEffect(() => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      console.log('Time range changed to:', currentTimeRange);
       wsRef.current.send(JSON.stringify({ id: Number(id), time_range: currentTimeRange }));
     }
   }, [currentTimeRange, id]);
