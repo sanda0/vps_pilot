@@ -1,0 +1,49 @@
+# systemd unit for the VPS Pilot hub. Shipped in the hub release archive.
+# Runs as the vps-pilot system user (create it first:
+#   useradd --system --home-dir /var/lib/vps-pilot-hub --shell /usr/sbin/nologin vps-pilot)
+# with its settings in /etc/vps-pilot-hub/hub.env (see hub.env.example) and
+# its databases and agent TLS cert in /var/lib/vps-pilot-hub. Back that
+# directory up: losing tls/ means re-enrolling every agent.
+[Unit]
+Description=VPS Pilot hub
+Documentation=https://vpspilot.dev/docs/
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=vps-pilot
+Group=vps-pilot
+EnvironmentFile=/etc/vps-pilot-hub/hub.env
+Environment=DB_PATH=/var/lib/vps-pilot-hub
+StateDirectory=vps-pilot-hub
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/vps-pilot-hub
+ExecStart=/usr/local/bin/vps_pilot
+Restart=on-failure
+RestartSec=5
+
+# The hub only needs its state directory and the network.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

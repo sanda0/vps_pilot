@@ -55,12 +55,17 @@ jobs:
           BINARY_NAME="vps_pilot-${{ matrix.os }}-${{ matrix.arch }}"
           go build -ldflags "-s -w -X main.Version=${{ github.ref_name }}" -o "${BINARY_NAME}" .
           
+      # The binary as vps_pilot, its systemd unit and an example settings
+      # file, like the agent archive. The hub install script relies on this layout.
       - name: Create archive
         working-directory: ./server
         run: |
           BINARY_NAME="vps_pilot-${{ matrix.os }}-${{ matrix.arch }}"
           ARCHIVE_NAME="vps_pilot-${{ github.ref_name }}-${{ matrix.os }}-${{ matrix.arch }}"
-          tar -czf "${ARCHIVE_NAME}.tar.gz" "${BINARY_NAME}"
+          mkdir pkg
+          cp "${BINARY_NAME}" pkg/vps_pilot
+          cp packaging/vps-pilot-hub.service packaging/hub.env.example pkg/
+          tar -czf "${ARCHIVE_NAME}.tar.gz" -C pkg vps_pilot vps-pilot-hub.service hub.env.example
           echo "ASSET_PATH=${ARCHIVE_NAME}.tar.gz" >> $GITHUB_ENV
 
       - name: Upload artifact
