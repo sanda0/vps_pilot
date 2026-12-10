@@ -198,6 +198,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listProjectsWithNodesStmt, err = db.PrepareContext(ctx, listProjectsWithNodes); err != nil {
 		return nil, fmt.Errorf("error preparing query ListProjectsWithNodes: %w", err)
 	}
+	if q.listUsersStmt, err = db.PrepareContext(ctx, listUsers); err != nil {
+		return nil, fmt.Errorf("error preparing query ListUsers: %w", err)
+	}
 	if q.markAllRunningCommandRunsLostStmt, err = db.PrepareContext(ctx, markAllRunningCommandRunsLost); err != nil {
 		return nil, fmt.Errorf("error preparing query MarkAllRunningCommandRunsLost: %w", err)
 	}
@@ -538,6 +541,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listProjectsWithNodesStmt: %w", cerr)
 		}
 	}
+	if q.listUsersStmt != nil {
+		if cerr := q.listUsersStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listUsersStmt: %w", cerr)
+		}
+	}
 	if q.markAllRunningCommandRunsLostStmt != nil {
 		if cerr := q.markAllRunningCommandRunsLostStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing markAllRunningCommandRunsLostStmt: %w", cerr)
@@ -710,6 +718,7 @@ type Queries struct {
 	listProjectsStmt                   *sql.Stmt
 	listProjectsByNodeStmt             *sql.Stmt
 	listProjectsWithNodesStmt          *sql.Stmt
+	listUsersStmt                      *sql.Stmt
 	markAllRunningCommandRunsLostStmt  *sql.Stmt
 	markStaleBackupRunsLostStmt        *sql.Stmt
 	pruneCronRunsStmt                  *sql.Stmt
@@ -789,6 +798,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listProjectsStmt:                   q.listProjectsStmt,
 		listProjectsByNodeStmt:             q.listProjectsByNodeStmt,
 		listProjectsWithNodesStmt:          q.listProjectsWithNodesStmt,
+		listUsersStmt:                      q.listUsersStmt,
 		markAllRunningCommandRunsLostStmt:  q.markAllRunningCommandRunsLostStmt,
 		markStaleBackupRunsLostStmt:        q.markStaleBackupRunsLostStmt,
 		pruneCronRunsStmt:                  q.pruneCronRunsStmt,
