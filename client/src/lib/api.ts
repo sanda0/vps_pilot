@@ -6,6 +6,8 @@ import { CommandOutput, CommandRun } from "@/types/command_run";
 import { LogFiles } from "@/types/log";
 import { BackupRun } from "@/types/backup";
 import { CronJob, CronRun } from "@/types/cron";
+import { DashboardUser, NewUser } from "@/types/user";
+import { Role } from "@/lib/roles";
 
 const api = axios.create({
   baseURL: "/api/v1",
@@ -195,6 +197,33 @@ export const cronApi = {
       params: { command, limit },
     });
     return response.data.data ?? [];
+  },
+};
+
+// Dashboard users. Admin only: the hub answers 403 to other roles.
+export const usersApi = {
+  list: async () => {
+    const response = await api.get<{ data: DashboardUser[] }>("/users");
+    return response.data.data ?? [];
+  },
+
+  create: async (user: NewUser) => {
+    const response = await api.post<{ data: DashboardUser }>("/users", user);
+    return response.data.data;
+  },
+
+  setRole: async (id: number, role: Role) => {
+    const response = await api.put<{ data: DashboardUser }>(`/users/${id}/role`, { role });
+    return response.data.data;
+  },
+
+  // Also ends every session the user has.
+  resetPassword: async (id: number, password: string) => {
+    await api.put(`/users/${id}/password`, { password });
+  },
+
+  remove: async (id: number) => {
+    await api.delete(`/users/${id}`);
   },
 };
 

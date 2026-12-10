@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { useCan } from "@/hooks/use-role";
 import { useEffect, useState } from "react";
 import AlertFrom from "./alert-form";
 import { Alert } from "@/models/alert";
@@ -9,6 +10,7 @@ import AlertCard from "./alert-card";
 
 
 export default function AlertTab() {
+  const canManage = useCan("operator")
 
   const [openFormDialog, setFromDilaog] = useState(false)
   const { id } = useParams<{ id: string }>();
@@ -51,10 +53,10 @@ export default function AlertTab() {
       <div className="flex justify-between">
         <div className="text-2xl font-semibold">Alerts</div>
         <div className="flex items-center ">
-          <Button onClick={() => {
+          {canManage && <Button onClick={() => {
             setCurrentAlert(null)
             setFromDilaog(true)
-          }}>Create Alert</Button>
+          }}>Create Alert</Button>}
         </div>
       </div>
       <div className="grid grid-cols-1 gap-4 mt-4 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
@@ -70,8 +72,8 @@ export default function AlertTab() {
             email={alert.email.String}
             discord={alert.discord_webhook.String}
             slack={alert.slack_webhook.String}
-            onDeleteClick={onAlertDelete}
-            onEditClick={onAlertEdit}
+            onDeleteClick={canManage ? onAlertDelete : undefined}
+            onEditClick={canManage ? onAlertEdit : undefined}
           ></AlertCard>
         })}
       </div>

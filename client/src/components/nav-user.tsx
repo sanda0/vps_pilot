@@ -35,6 +35,7 @@ export function NavUser({
   user: {
     name: string
     email: string
+    role?: string
   }
 }) {
   const { isMobile } = useSidebar()
@@ -88,6 +89,7 @@ export function NavUser({
                 <div className="grid flex-1 text-sm leading-tight text-left">
                   <span className="font-semibold truncate">{user.name}</span>
                   <span className="text-xs truncate">{user.email}</span>
+                  {user.role && <span className="text-xs capitalize text-muted-foreground">{user.role}</span>}
                 </div>
               </div>
             </DropdownMenuLabel>

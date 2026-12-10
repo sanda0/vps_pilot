@@ -11,6 +11,7 @@ import NodesIndex from "@/pages/nodes";
 import NodeView from "@/pages/nodes/view";
 import ProjectsListPage from "@/pages/projects";
 import ProjectDetailsPage from "@/pages/projects/[id]";
+import UsersPage from "@/pages/users";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -30,6 +31,7 @@ const router = createBrowserRouter(
             path="projects/:id"
             element={<ProjectDetailsPage></ProjectDetailsPage>}
           ></Route>
+          <Route path="users" element={<UsersPage></UsersPage>}></Route>
         </Route>
       </Route>
     </Route>,

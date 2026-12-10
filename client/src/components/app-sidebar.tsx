@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/sidebar"
 import { userAtom, User } from "@/atoms/user"
 import { useAtom } from "jotai"
+import { roleAllows } from "@/lib/roles"
 
 const data = {
   navMain: [
@@ -38,7 +39,7 @@ const data = {
       items: [
         {
           title: "Users",
-          url: "#",
+          url: "/users",
         }
       ],
     },
@@ -50,6 +51,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const [user] = useAtom<User | null>(userAtom)
   const userName = user?.username?.trim() || user?.email?.trim() || ""
   const userEmail = user?.email?.trim() || ""
+  // Settings only holds Users, which is admin-only.
+  const navMain = roleAllows(user?.role, "admin")
+    ? data.navMain
+    : data.navMain.filter((item) => item.title !== "Settings")
   
   return (
     <Sidebar collapsible="icon" {...props}>
@@ -67,10 +72,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenuButton>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} />
+        <NavMain items={navMain} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={{ name: userName, email: userEmail }} />
+        <NavUser user={{ name: userName, email: userEmail, role: user?.role }} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

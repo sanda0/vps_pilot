@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useCan } from "@/hooks/use-role";
 import { formatDistanceToNow } from "date-fns";
 import { Loader2, Square } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +37,7 @@ interface CommandRunPanelProps {
 }
 
 export function CommandRunPanel({ runId, onFinished }: CommandRunPanelProps) {
+  const canCancel = useCan("operator");
   const { run, output } = useCommandRun(runId);
   const [cancelling, setCancelling] = useState(false);
   const { toast } = useToast();
@@ -86,7 +88,7 @@ export function CommandRunPanel({ runId, onFinished }: CommandRunPanelProps) {
             {formatDistanceToNow(new Date(run.started_at * 1000), { addSuffix: true })}
           </span>
         </div>
-        {run.status === "running" && (
+        {run.status === "running" && canCancel && (
           <Button size="sm" variant="outline" onClick={cancel} disabled={cancelling}>
             <Square className="mr-1 h-3 w-3" />
             Cancel

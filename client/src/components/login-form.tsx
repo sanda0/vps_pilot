@@ -40,7 +40,8 @@ export function LoginForm({
         setUserAtom({
           id: res.data.data.id,
           email: res.data.data.email,
-          username: res.data.data.username
+          username: res.data.data.username,
+          role: res.data.data.role
         })
       
         navigate("/")

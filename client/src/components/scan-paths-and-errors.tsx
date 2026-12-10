@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 interface ScanPathsAndErrorsProps {
   scan: ProjectScan;
   busy: boolean;
-  onRemovePath: (pathId: number) => void;
+  onRemovePath?: (pathId: number) => void; // omitted: no remove buttons
 }
 
 // Shows a long path cut at the start ("…/clients/acme/app"), since the end is
@@ -34,7 +34,7 @@ export function ScanPathsAndErrors({ scan, busy, onRemovePath }: ScanPathsAndErr
               <li key={p.id} className="flex min-w-0 items-center gap-2 px-3 py-1.5 text-sm">
                 <FolderOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <PathText path={p.path} className="min-w-0 flex-1" />
-                <Button
+                {onRemovePath && <Button
                   variant="ghost"
                   size="icon"
                   className="h-7 w-7"
@@ -43,7 +43,7 @@ export function ScanPathsAndErrors({ scan, busy, onRemovePath }: ScanPathsAndErr
                   aria-label={`Remove ${p.path}`}
                 >
                   <X className="h-4 w-4" />
-                </Button>
+                </Button>}
               </li>
             ))}
           </ul>

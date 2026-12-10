@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useCan } from "@/hooks/use-role";
 import { projectsApi } from "@/lib/api";
 import { Project } from "@/types/project";
 import { ProjectCard } from "@/components/project-card";
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/breadcrumb";
 
 export default function ProjectsListPage() {
+  const isAdmin = useCan("admin");
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -140,10 +142,12 @@ export default function ProjectsListPage() {
             <Settings2 className="h-4 w-4" />
             Scan settings
           </Button>
-          <Button onClick={() => setAddOpen(true)}>
-            <FolderPlus className="h-4 w-4" />
-            Add project
-          </Button>
+          {isAdmin && (
+            <Button onClick={() => setAddOpen(true)}>
+              <FolderPlus className="h-4 w-4" />
+              Add project
+            </Button>
+          )}
         </div>
       </div>
 
@@ -186,7 +190,7 @@ export default function ProjectsListPage() {
               <ProjectCard
                 key={project.id}
                 project={project}
-                onDelete={handleDelete}
+                onDelete={isAdmin ? handleDelete : undefined}
               />
             ))}
           </div>
