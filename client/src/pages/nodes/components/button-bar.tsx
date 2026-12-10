@@ -10,7 +10,7 @@ interface ButtonBarProps {
 export default function ButtonBar(props: ButtonBarProps) {
   const [selected, setSelected] = useState<string>(props.list[0])
   const handleOnClick = (item: string) => {
-    props.onClick && props.onClick(item)
+    props.onClick?.(item)
     setSelected(item)
   }
   return <>

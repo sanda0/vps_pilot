@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import ButtonBar from "./button-bar";
 import { CpuChart } from "./cpu-chart";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, type ComponentProps } from "react";
 import { PercentChart } from "./percent-chart";
 import { NetworkChart } from "./netwrok-chart";
 import { useParams } from "react-router";
@@ -12,10 +12,10 @@ export default function MetricsTab() {
   const { id } = useParams<{ id: string }>();
   const [memData, setMemData] = useState([]);
   const [diskData, setDiskData] = useState([]);
-  const [cpuData, setCpuData] = useState<any>();
-  const [networkData, setNetworkData] = useState<any>();
+  const [cpuData, setCpuData] = useState<ComponentProps<typeof CpuChart>["data"]>();
+  const [networkData, setNetworkData] = useState<ComponentProps<typeof NetworkChart>["data"]>();
   const wsRef = useRef<WebSocket | null>(null);
-  const timerRef = useRef<any>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timeRangeRef = useRef<string>(currentTimeRange);
 
   // Keep timeRangeRef in sync with currentTimeRange
@@ -125,7 +125,7 @@ export default function MetricsTab() {
               <CardTitle>Network</CardTitle>
             </CardHeader>
             <CardContent>
-                <NetworkChart timeRange={currentTimeRange} data={networkData}></NetworkChart>
+                <NetworkChart timeRange={currentTimeRange} data={networkData ?? []}></NetworkChart>
             </CardContent>
           </Card>
         </div>

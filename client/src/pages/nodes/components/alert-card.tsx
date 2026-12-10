@@ -31,7 +31,7 @@ export default function AlertCard(props: AlertCardProps) {
 
           </div>
           <div className="flex gap-2">
-            <Button size={"icon"} variant={"secondary"} onClick={() => { props.onEditClick && props.onEditClick(props.id) }}><Edit></Edit></Button>
+            <Button size={"icon"} variant={"secondary"} onClick={() => { props.onEditClick?.(props.id) }}><Edit></Edit></Button>
 
             <AlertDialog>
               <AlertDialogTrigger asChild>
@@ -46,7 +46,7 @@ export default function AlertCard(props: AlertCardProps) {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => { props.onDeleteClick && props.onDeleteClick(props.id) }} >Continue</AlertDialogAction>
+                  <AlertDialogAction onClick={() => { props.onDeleteClick?.(props.id) }} >Continue</AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
