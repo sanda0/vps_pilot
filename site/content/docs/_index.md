@@ -42,11 +42,16 @@ cloud account.
   schedule or with Back up now, and upload it to S3-compatible storage.
 - **[Cron jobs](/docs/projects/#cron-jobs).** Run a project's commands on the
   schedules its config declares, and see each job's last run and output.
+- **[Users and roles](/docs/users/).** Give each person their own login as a
+  viewer, operator or admin.
+- **[Install](/docs/install/).** One command installs the hub with Nginx or
+  Apache and HTTPS, or run it with Docker Compose.
 - **Nodes.** Add a server with a join token, re-enroll it on a new machine
   without losing its history, or revoke its key.
 
 {{< callout soon >}}
-A Docker Compose setup and multiple users with roles are planned.
+Service monitoring and an MCP server for Claude Code and Claude Desktop are
+planned.
 {{< /callout >}}
 
 ## The rule that shapes everything
