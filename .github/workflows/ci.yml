@@ -55,3 +55,11 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+
+  docker:
+    name: Hub image (Docker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --build-arg VERSION=ci -t vps-pilot-hub .
+      - run: docker run --rm vps-pilot-hub -version
