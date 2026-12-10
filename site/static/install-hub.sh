@@ -10,13 +10,17 @@
 #   --domain DOMAIN      Serve the dashboard on DOMAIN through a reverse proxy
 #                        (Debian and Ubuntu). Asked for on the first install.
 #   --web-server NAME    nginx or apache. Default: the one installed, or nginx.
+#   --tls-email EMAIL    Email for Let's Encrypt expiry notices. Default: the
+#                        admin's email.
+#   --no-tls             Don't get a Let's Encrypt certificate for the domain.
 #
 # The first install asks for the admin's email and password on the terminal.
 # Without a terminal, pass --admin-email and the password in
 # VPS_PILOT_ADMIN_PASSWORD. Running it again upgrades the hub and keeps its
 # settings and data; --agent-port replaces the saved port, and --admin-email
 # creates the admin if the first install couldn't. With a domain, the hub
-# listens on 127.0.0.1 only and the web server forwards the domain to it.
+# listens on 127.0.0.1 only and the web server forwards the domain to it,
+# over HTTPS with a Let's Encrypt certificate once the domain points here.
 set -eu
 
 RELEASES="${VPS_PILOT_RELEASES:-https://github.com/sanda0/vps_pilot/releases}"
@@ -151,6 +155,28 @@ EOF
 	systemctl reload-or-restart apache2
 }
 
+# setup_tls DOMAIN SERVER EMAIL gets a Let's Encrypt certificate with certbot,
+# which also redirects HTTP to HTTPS and renews it on a timer. A failure
+# leaves the dashboard on HTTP and says how to try again.
+setup_tls() {
+	pkg_install certbot "python3-certbot-$2"
+	args="--$2 -d $1 --non-interactive --agree-tos --redirect --keep-until-expiring"
+	if [ -n "$3" ]; then
+		args="$args -m $3"
+	else
+		args="$args --register-unsafely-without-email"
+	fi
+	say "Getting a Let's Encrypt certificate for $1"
+	# shellcheck disable=SC2086 # args holds several words
+	if certbot $args > "$tmp/certbot.log" 2>&1; then
+		scheme=https
+		return
+	fi
+	tail -n 5 "$tmp/certbot.log" >&2
+	say "Couldn't get a certificate, so the dashboard stays on http://$1."
+	say "Once $1 points at this server and port 80 is open, run: certbot $args"
+}
+
 # setup_proxy DOMAIN SERVER points the web server at the hub, then makes the
 # hub listen on 127.0.0.1 only, so plain HTTP isn't reachable from outside.
 setup_proxy() {
@@ -203,7 +229,10 @@ create_admin() {
 	out=$(cd "$DATA_DIR" && printf '%s\n%s\n' "$email" "$password" |
 		runuser -u "$SVC_USER" -- env DB_PATH="$DATA_DIR" "$BIN" -create-superuser 2>&1) || true
 	case "$out" in
-		*"User created with id"*) say "Admin $email created." ;;
+		*"User created with id"*)
+			say "Admin $email created."
+			admin_email=$email
+			;;
 		*) die "couldn't create the admin. Try: cd $DATA_DIR && sudo -u $SVC_USER DB_PATH=$DATA_DIR $BIN -create-superuser" ;;
 	esac
 }
@@ -214,9 +243,15 @@ main() {
 	admin_email=""
 	domain=""
 	web_server=""
+	tls_email=""
+	tls=true
 	while [ $# -gt 0 ]; do
 		case "$1" in
-			--version | --agent-port | --admin-email | --domain | --web-server)
+			--no-tls)
+				tls=false
+				shift
+				;;
+			--version | --agent-port | --admin-email | --domain | --web-server | --tls-email)
 				[ $# -gt 1 ] || die "$1 needs a value"
 				case "$1" in
 					--version) version=$2 ;;
@@ -224,6 +259,7 @@ main() {
 					--admin-email) admin_email=$2 ;;
 					--domain) domain=$2 ;;
 					--web-server) web_server=$2 ;;
+					--tls-email) tls_email=$2 ;;
 				esac
 				shift 2
 				;;
@@ -326,12 +362,23 @@ main() {
 			fi
 		fi
 		setup_proxy "$domain" "$web_server"
+		scheme=http
+		if [ "$tls" = true ] && [ "$first_install" = true ] && has_tty; then
+			ask "Get a free Let's Encrypt certificate for $domain? It must point at this server already [Y/n]: "
+			case "$REPLY" in [Nn]*) tls=false ;; esac
+		fi
+		if [ "$tls" = true ]; then
+			[ -n "$tls_email" ] || tls_email=$admin_email
+			setup_tls "$domain" "$web_server" "$tls_email"
+		fi
 	fi
 
 	port=$(env_value TCP_SERVER_PORT)
 	say "VPS Pilot hub $version is running."
 	if [ -n "$domain" ]; then
-		say "Dashboard: http://$domain. Agents connect to $domain:${port:-55001}; allow ports 80 and ${port:-55001} through the firewall."
+		web_ports=80
+		[ "$scheme" = http ] || web_ports="80, 443"
+		say "Dashboard: $scheme://$domain. Agents connect to $domain:${port:-55001}; allow ports $web_ports and ${port:-55001} through the firewall."
 	else
 		say "Dashboard: http://<this server>:$(hub_port). Agents connect on port ${port:-55001}; allow both through the firewall."
 	fi
