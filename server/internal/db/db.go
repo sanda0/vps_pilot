@@ -246,6 +246,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.updateNodeSysInfoStmt, err = db.PrepareContext(ctx, updateNodeSysInfo); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateNodeSysInfo: %w", err)
 	}
+	if q.updateUserPasswordStmt, err = db.PrepareContext(ctx, updateUserPassword); err != nil {
+		return nil, fmt.Errorf("error preparing query UpdateUserPassword: %w", err)
+	}
 	if q.updateUserRoleStmt, err = db.PrepareContext(ctx, updateUserRole); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateUserRole: %w", err)
 	}
@@ -627,6 +630,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing updateNodeSysInfoStmt: %w", cerr)
 		}
 	}
+	if q.updateUserPasswordStmt != nil {
+		if cerr := q.updateUserPasswordStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing updateUserPasswordStmt: %w", cerr)
+		}
+	}
 	if q.updateUserRoleStmt != nil {
 		if cerr := q.updateUserRoleStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing updateUserRoleStmt: %w", cerr)
@@ -750,6 +758,7 @@ type Queries struct {
 	updateNodeNameStmt                 *sql.Stmt
 	updateNodeProjectScanSettingsStmt  *sql.Stmt
 	updateNodeSysInfoStmt              *sql.Stmt
+	updateUserPasswordStmt             *sql.Stmt
 	updateUserRoleStmt                 *sql.Stmt
 	upsertProjectStmt                  *sql.Stmt
 }
@@ -832,6 +841,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		updateNodeNameStmt:                 q.updateNodeNameStmt,
 		updateNodeProjectScanSettingsStmt:  q.updateNodeProjectScanSettingsStmt,
 		updateNodeSysInfoStmt:              q.updateNodeSysInfoStmt,
+		updateUserPasswordStmt:             q.updateUserPasswordStmt,
 		updateUserRoleStmt:                 q.updateUserRoleStmt,
 		upsertProjectStmt:                  q.upsertProjectStmt,
 	}

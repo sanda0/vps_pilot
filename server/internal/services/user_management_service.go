@@ -41,6 +41,7 @@ type UserManagementService interface {
 	Create(req dto.CreateUserRequest) (*dto.UserDto, error)
 	UpdateRole(actorID, id int64, role string) (*dto.UserDto, error)
 	Delete(actorID, id int64) error
+	ResetPassword(id int64, password string) error
 }
 
 type userManagementService struct {
@@ -155,6 +156,26 @@ func (s *userManagementService) Delete(actorID, id int64) error {
 	}
 	if n == 0 {
 		return ErrLastAdmin
+	}
+	return nil
+}
+
+// ResetPassword sets a new password and ends every session the user has, so
+// a reset also locks out anyone holding a stolen session.
+func (s *userManagementService) ResetPassword(id int64, password string) error {
+	if err := checkPassword(password); err != nil {
+		return err
+	}
+	hash, err := utils.HashString(password)
+	if err != nil {
+		return err
+	}
+	n, err := s.repo.Queries.UpdateUserPassword(s.ctx, db.UpdateUserPasswordParams{PasswordHash: string(hash), ID: id})
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrUserNotFound
 	}
 	return nil
 }

@@ -26,3 +26,8 @@ WHERE users.id = sqlc.arg(id)
 DELETE FROM users
 WHERE users.id = ?
   AND (users.role != 'admin' OR (SELECT COUNT(*) FROM users AS admins WHERE admins.role = 'admin') > 1);
+
+-- name: UpdateUserPassword :execrows
+UPDATE users
+SET password_hash = ?, session_version = session_version + 1, updated_at = strftime('%s', 'now')
+WHERE id = ?;

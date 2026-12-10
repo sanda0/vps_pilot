@@ -10,6 +10,8 @@ type UserLoginResponseDto struct {
 	Email    string `json:"email"`
 	Username string `json:"username"`
 	Role     string `json:"role"`
+	// SessionVersion goes into the session token; it is not sent to clients.
+	SessionVersion int64 `json:"-"`
 }
 
 // UserDto is a dashboard user as the user management API returns it.
@@ -30,4 +32,8 @@ type CreateUserRequest struct {
 
 type UpdateUserRoleRequest struct {
 	Role string `json:"role"`
+}
+
+type ResetUserPasswordRequest struct {
+	Password string `json:"password"`
 }

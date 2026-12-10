@@ -36,11 +36,12 @@ func TestUserHandler(t *testing.T) {
 	users.GET("", h.List)
 	users.POST("", h.Create)
 	users.PUT("/:id/role", h.UpdateRole)
+	users.PUT("/:id/password", h.ResetPassword)
 	users.DELETE("/:id", h.Delete)
 
 	expect := func(as int32, method, path, body string, wantCode int, wantBody string) string {
 		t.Helper()
-		token, err := utils.GenerateToken(as)
+		token, err := utils.GenerateToken(as, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -72,6 +73,21 @@ func TestUserHandler(t *testing.T) {
 	expect(1, "PUT", "/users/1/role", `{"role":"viewer"}`, 409, "your own role")
 	expect(1, "PUT", "/users/99/role", `{"role":"viewer"}`, 404, "user not found")
 	expect(1, "PUT", "/users/abc/role", `{"role":"viewer"}`, 400, "invalid user ID")
+
+	// A reset ends the user's sessions: their old token (version 0) stops
+	// working and one with the new version is accepted.
+	expect(1, "PUT", "/users/2/password", `{"password":"short"}`, 400, "password must be")
+	expect(1, "PUT", "/users/99/password", `{"password":"longenough"}`, 404, "user not found")
+	if _, err := op.Exec(`UPDATE users SET role = 'admin' WHERE id = 2`); err != nil { // so 2 can call /users
+		t.Fatal(err)
+	}
+	expect(2, "GET", "/users", "", 200, "")
+	expect(1, "PUT", "/users/2/password", `{"password":"longenough"}`, 200, "sessions have ended")
+	expect(2, "GET", "/users", "", 401, "")
+	var sv int64
+	if err := op.QueryRow(`SELECT session_version FROM users WHERE id = 2`).Scan(&sv); err != nil || sv != 1 {
+		t.Fatalf("session_version = %d, %v; want 1", sv, err)
+	}
 
 	expect(1, "DELETE", "/users/1", "", 409, "remove yourself")
 	expect(1, "DELETE", "/users/2", "", 200, "user removed")

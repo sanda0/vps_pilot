@@ -137,6 +137,7 @@ func Run(ctx context.Context, repo *db.Repo, port string, enroll services.AgentE
 			users.GET("", usersHandler.List)
 			users.POST("", usersHandler.Create)
 			users.PUT("/:id/role", usersHandler.UpdateRole)
+			users.PUT("/:id/password", usersHandler.ResetPassword)
 			users.DELETE("/:id", usersHandler.Delete)
 		}
 	}

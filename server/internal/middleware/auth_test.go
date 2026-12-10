@@ -34,7 +34,7 @@ func serve(t *testing.T, users UserFinder, min roles.Role, userID int32) int {
 
 	req := httptest.NewRequest(http.MethodGet, "/x", nil)
 	if userID != 0 {
-		token, err := utils.GenerateToken(userID)
+		token, err := utils.GenerateToken(userID, 0)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -12,7 +12,7 @@ import (
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (username, email, password_hash, role)
 VALUES (?, ?, ?, ?)
-RETURNING id, username, email, password_hash, created_at, updated_at, role
+RETURNING id, username, email, password_hash, created_at, updated_at, role, session_version
 `
 
 type CreateUserParams struct {
@@ -38,6 +38,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Role,
+		&i.SessionVersion,
 	)
 	return i, err
 }
@@ -57,7 +58,7 @@ func (q *Queries) DeleteUser(ctx context.Context, id int64) (int64, error) {
 }
 
 const findUserByEmail = `-- name: FindUserByEmail :one
-SELECT id, username, email, password_hash, created_at, updated_at, role FROM users WHERE email = ?
+SELECT id, username, email, password_hash, created_at, updated_at, role, session_version FROM users WHERE email = ?
 `
 
 func (q *Queries) FindUserByEmail(ctx context.Context, email string) (User, error) {
@@ -71,12 +72,13 @@ func (q *Queries) FindUserByEmail(ctx context.Context, email string) (User, erro
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Role,
+		&i.SessionVersion,
 	)
 	return i, err
 }
 
 const findUserById = `-- name: FindUserById :one
-SELECT id, username, email, password_hash, created_at, updated_at, role FROM users WHERE id = ?
+SELECT id, username, email, password_hash, created_at, updated_at, role, session_version FROM users WHERE id = ?
 `
 
 func (q *Queries) FindUserById(ctx context.Context, id int64) (User, error) {
@@ -90,12 +92,13 @@ func (q *Queries) FindUserById(ctx context.Context, id int64) (User, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Role,
+		&i.SessionVersion,
 	)
 	return i, err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, username, email, password_hash, created_at, updated_at, role FROM users ORDER BY id
+SELECT id, username, email, password_hash, created_at, updated_at, role, session_version FROM users ORDER BY id
 `
 
 func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
@@ -115,6 +118,7 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Role,
+			&i.SessionVersion,
 		); err != nil {
 			return nil, err
 		}
@@ -127,6 +131,25 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const updateUserPassword = `-- name: UpdateUserPassword :execrows
+UPDATE users
+SET password_hash = ?, session_version = session_version + 1, updated_at = strftime('%s', 'now')
+WHERE id = ?
+`
+
+type UpdateUserPasswordParams struct {
+	PasswordHash string `json:"password_hash"`
+	ID           int64  `json:"id"`
+}
+
+func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) (int64, error) {
+	result, err := q.exec(ctx, q.updateUserPasswordStmt, updateUserPassword, arg.PasswordHash, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const updateUserRole = `-- name: UpdateUserRole :execrows

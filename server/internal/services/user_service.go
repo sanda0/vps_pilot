@@ -44,10 +44,11 @@ func (u *userService) Login(form dto.UserLoginDto) (*dto.UserLoginResponseDto, e
 	fmt.Println("user", user)
 
 	response := &dto.UserLoginResponseDto{
-		ID:       int32(user.ID),
-		Email:    user.Email,
-		Username: user.Username,
-		Role:     user.Role,
+		ID:             int32(user.ID),
+		Email:          user.Email,
+		Username:       user.Username,
+		Role:           user.Role,
+		SessionVersion: user.SessionVersion,
 	}
 
 	return response, nil

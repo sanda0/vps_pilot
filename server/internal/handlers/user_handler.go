@@ -76,6 +76,25 @@ func (h *UserHandler) Delete(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "user removed"})
 }
 
+// ResetPassword handles PUT /users/:id/password. The user is signed out of
+// every session, including the admin's own when they reset themselves.
+func (h *UserHandler) ResetPassword(c *gin.Context) {
+	id, ok := userIDParam(c)
+	if !ok {
+		return
+	}
+	var req dto.ResetUserPasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "body must be JSON with a password"})
+		return
+	}
+	if err := h.service.ResetPassword(id, req.Password); err != nil {
+		userError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "password reset; the user's sessions have ended"})
+}
+
 // actorID is the signed-in user, set by JwtAuthMiddleware.
 func actorID(c *gin.Context) int64 {
 	id, _ := c.Get("user_id")
