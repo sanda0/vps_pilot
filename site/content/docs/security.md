@@ -82,23 +82,25 @@ server owner starts it with `--allow-any-project-path`.
 - Passwords are hashed with bcrypt.
 - A login is a JWT (HS256, signed with `TOKEN_SECRET`) in an `HttpOnly`,
   `SameSite=Lax` cookie, marked `Secure` when the request came over HTTPS.
-- Every login has full access. There are no roles yet.
-
-{{< callout soon >}}
-Multiple users with roles are planned.
-{{< /callout >}}
+- Each user is a viewer, an operator or an admin, checked on every request:
+  see [Users and roles](/docs/users/). The hub reads the user on each
+  request, so removing a user or changing a role applies at once, and a
+  password reset ends all of that user's sessions.
 
 ## Checklist
 
 - Set `TOKEN_SECRET` to a long random value (`openssl rand -hex 32`). If it's
   empty, the hub signs logins with a built-in default that anyone can find.
 - Serve the dashboard over HTTPS through a reverse proxy, and don't expose
-  port `8080` directly.
+  port `8080` directly: `install-hub.sh --domain` does both, or set
+  `HUB_HOST=127.0.0.1` behind your own proxy.
+- Give each person their own account with the lowest role they need.
 - Restrict port `55001` to your servers' IP addresses if your firewall allows
   it.
 - Back up the data directory, including `tls/`. If the certificate is lost,
   every agent has to be re-enrolled.
-- Keep `.env` private: it holds `TOKEN_SECRET` and the SMTP password.
+- Keep `.env` (or `/etc/vps-pilot-hub/hub.env`) private: it holds
+  `TOKEN_SECRET` and the SMTP password.
 
 ## Known limitations
 
