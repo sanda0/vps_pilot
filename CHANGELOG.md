@@ -6,6 +6,46 @@ User-facing changes to VPS Pilot. The format follows
 
 ## Unreleased
 
+### Upgrade notes
+- Upgrading the hub adds `role` and `session_version` columns to `users` on
+  start. Every existing user becomes an **admin**, so nobody loses access;
+  users added later start as viewers unless you pick another role.
+- Existing logins stay signed in across the upgrade.
+- The hub's release archive changed layout: it now holds `vps_pilot` (it
+  was `vps_pilot-linux-<arch>`), `vps-pilot-hub.service` and
+  `hub.env.example`. Scripts that unpack the old file name need updating.
+- To move a hub you run from source to the new install script or Docker,
+  see [Install the hub](https://vpspilot.dev/docs/install/#move-an-existing-hub).
+
+### Added
+- Multiple users with roles. **Viewers** see everything; **operators** can
+  also run and cancel commands, start backups, rescan projects and manage
+  alerts; **admins** can also manage nodes, project search settings and
+  users, and remove projects. The hub enforces this on every request.
+- A **Users** page under Settings, for admins: add a user, change a role,
+  reset a password or remove a user. A password reset signs that user out
+  everywhere. Nobody can change their own role or remove themselves, and the
+  last admin can't be demoted or removed. The admin-only API behind it is
+  `/api/v1/users`.
+- The user menu shows your role, and the dashboard hides the buttons your
+  role can't use.
+- `install-hub.sh`: one command installs or upgrades the hub as a systemd
+  service on Linux (amd64, arm64), with a generated `TOKEN_SECRET` and the
+  first admin. Given a domain it sets up Nginx or Apache in front of the
+  hub on Debian and Ubuntu, and HTTPS with Let's Encrypt:
+  `curl -fsSL https://vpspilot.dev/install-hub.sh | sudo sh`.
+- A Docker image and `compose.yaml` for the hub, keeping its data in a named
+  volume.
+- A systemd unit for the hub, `vps-pilot-hub.service`, in the release
+  archive. It runs the hub as the `vps-pilot` user, sandboxed.
+- `HUB_HOST` and `HUB_PORT` (and a `-host` flag) set the address and port
+  the dashboard listens on. `HUB_HOST=127.0.0.1` keeps it off the network
+  behind a reverse proxy.
+
+### Changed
+- Removing a user or changing their role takes effect on their next
+  request, not when their session expires.
+
 ## v0.6.0 - 2026-11-07
 
 ### Upgrade notes
