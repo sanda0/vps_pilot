@@ -30,6 +30,7 @@ func (a *authHandler) Profile(c *gin.Context) {
 		ID:       int32(user.ID),
 		Email:    user.Email,
 		Username: user.Username,
+		Role:     user.Role,
 	}
 
 	c.JSON(200, gin.H{"data": userResponse})
