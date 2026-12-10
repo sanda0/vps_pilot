@@ -1,0 +1,13 @@
+# Only client/ and server/ go into the hub image.
+*
+!client/
+!server/
+client/node_modules
+client/dist
+server/cmd/app/dist
+server/data
+server/tmp
+server/vps_pilot
+server/.env
+**/*.db
+**/*.db-*

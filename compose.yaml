@@ -1,0 +1,36 @@
+# Runs the hub with its databases and agent TLS cert in a named volume.
+#
+#   1. Put TOKEN_SECRET=<openssl rand -hex 32> in a .env file next to this one.
+#   2. docker compose up -d --build
+#   3. docker compose exec hub /vps_pilot -create-superuser
+#   4. Open http://<server>:8080 and add a node.
+#
+# Agents dial the host the dashboard is opened on, at the hub's agent port,
+# so that port is published on the same number (AGENT_PORT, default 55001). Back up the vps_pilot_data
+# volume: losing its tls/ directory means re-enrolling every agent.
+services:
+  hub:
+    build:
+      context: .
+      args:
+        VERSION: ${VPS_PILOT_VERSION:-dev}
+    image: vps-pilot-hub
+    restart: unless-stopped
+    ports:
+      - "${HUB_PORT:-8080}:8080"
+      - "${AGENT_PORT:-55001}:${AGENT_PORT:-55001}"
+    environment:
+      TOKEN_SECRET: ${TOKEN_SECRET:?set TOKEN_SECRET in .env (openssl rand -hex 32)}
+      TOKEN_LIFESPAN: ${TOKEN_LIFESPAN:-10080}
+      TCP_SERVER_PORT: ${AGENT_PORT:-55001}
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
+    volumes:
+      - vps_pilot_data:/data
+
+volumes:
+  vps_pilot_data:
