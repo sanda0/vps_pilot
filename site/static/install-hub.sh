@@ -9,7 +9,7 @@
 #   --admin-email EMAIL  Email of the first admin. Asked for if left out.
 #   --domain DOMAIN      Serve the dashboard on DOMAIN through a reverse proxy
 #                        (Debian and Ubuntu). Asked for on the first install.
-#   --web-server NAME    nginx (the default and, for now, the only choice).
+#   --web-server NAME    nginx or apache. Default: the one installed, or nginx.
 #
 # The first install asks for the admin's email and password on the terminal.
 # Without a terminal, pass --admin-email and the password in
@@ -123,9 +123,42 @@ EOF
 	systemctl reload-or-restart nginx
 }
 
+setup_apache() {
+	[ -d /etc/apache2/sites-available ] || pkg_install apache2
+	conf=/etc/apache2/sites-available/vps-pilot.conf
+	cat > "$conf" <<EOF
+# VPS Pilot dashboard, written by install-hub.sh (re-running it with
+# --domain rewrites this file).
+<VirtualHost *:80>
+	ServerName $1
+	# The hub checks WebSocket origins against Host, puts it in join tokens,
+	# and marks cookies Secure when the proto is https.
+	ProxyPreserveHost On
+	ProxyRequests Off
+	RequestHeader set X-Forwarded-Proto expr=%{REQUEST_SCHEME}
+	# upgrade=websocket needs Apache 2.4.47 or later. Live command output and
+	# followed logs stay open, hence the hour-long timeout.
+	ProxyPass / http://127.0.0.1:$2/ upgrade=websocket timeout=3600
+	ProxyPassReverse / http://127.0.0.1:$2/
+</VirtualHost>
+EOF
+	chmod 644 "$conf"
+	a2enmod -q proxy proxy_http headers > /dev/null
+	a2ensite -q vps-pilot > /dev/null
+	apache2ctl configtest > /dev/null 2>&1 ||
+		die "Apache rejected $conf (it needs 2.4.47 or later); see: apache2ctl configtest"
+	systemctl enable apache2 > /dev/null 2>&1
+	systemctl reload-or-restart apache2
+}
+
 # setup_proxy DOMAIN SERVER points the web server at the hub, then makes the
 # hub listen on 127.0.0.1 only, so plain HTTP isn't reachable from outside.
 setup_proxy() {
+	other=nginx
+	[ "$2" = nginx ] && other=apache2
+	if systemctl is-active --quiet "$other" 2> /dev/null; then
+		die "$other is running and holds port 80: use it (--web-server) or stop it first"
+	fi
 	"setup_$2" "$1" "$(hub_port)"
 	if [ "$(env_value HUB_HOST)" != 127.0.0.1 ]; then
 		set_env HUB_HOST 127.0.0.1
@@ -218,8 +251,8 @@ main() {
 	esac
 	[ -z "$domain" ] || valid_domain "$domain" || die "--domain must be a domain name, e.g. vps.example.com"
 	case "$web_server" in
-		"" | nginx) ;;
-		*) die "--web-server must be nginx" ;;
+		"" | nginx | apache) ;;
+		*) die "--web-server must be nginx or apache" ;;
 	esac
 
 	first_install=true
@@ -283,7 +316,16 @@ main() {
 		done
 	fi
 	if [ -n "$domain" ]; then
-		setup_proxy "$domain" "${web_server:-nginx}"
+		if [ -z "$web_server" ]; then
+			default=nginx
+			[ -d /etc/apache2 ] && [ ! -d /etc/nginx ] && default=apache
+			web_server=$default
+			if has_tty; then
+				ask "Web server, nginx or apache [$default]: "
+				case "$REPLY" in nginx | apache) web_server=$REPLY ;; esac
+			fi
+		fi
+		setup_proxy "$domain" "$web_server"
 	fi
 
 	port=$(env_value TCP_SERVER_PORT)
