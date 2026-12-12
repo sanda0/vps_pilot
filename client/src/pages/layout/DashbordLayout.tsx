@@ -1,14 +1,6 @@
 import { AppSidebar } from "@/components/app-sidebar"
 import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
-// import {
-//   Breadcrumb,
-//   BreadcrumbItem,
-//   BreadcrumbLink,
-//   BreadcrumbList,
-//   BreadcrumbPage,
-//   BreadcrumbSeparator,
-// } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
 import {
   SidebarInset,
@@ -41,19 +33,6 @@ export default function DashboardLayout() {
               <SidebarTrigger className="-ml-1" />
               <Separator orientation="vertical" className="h-4 mr-2" />
             </div>
-            {/* <Breadcrumb>
-              <BreadcrumbList>
-                <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="#">
-                    Building Your Application
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator className="hidden md:block" />
-                <BreadcrumbItem>
-                  <BreadcrumbPage>Data Fetching</BreadcrumbPage>
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb> */}
             <div>
               <Button size={"icon"}  variant={"outline"} onClick={toggleTheme} >{theme === "light" ? <Moon></Moon> : <Sun></Sun>}</Button>
             </div>

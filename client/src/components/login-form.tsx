@@ -77,27 +77,16 @@ export function LoginForm({
                   />
                 </div>
                 <div className="grid gap-2">
-                  <div className="flex items-center">
-                    <Label htmlFor="password">Password</Label>
-                    <a
-                      href="#"
-                      className="ml-auto text-sm underline-offset-4 hover:underline"
-                    >
-                      Forgot your password?
-                    </a>
-                  </div>
+                  <Label htmlFor="password">Password</Label>
                   <Input id="password" type="password" required onChange={(e) => setPassword(e.target.value)} />
+                  <p className="text-sm text-muted-foreground">
+                    Forgot your password? Ask an admin to reset it.
+                  </p>
                 </div>
                 <Button type="submit" className="w-full">
-                  {isLoading?"Loading":"Login"}
+                  {isLoading ? "Signing in…" : "Login"}
                 </Button>
               </div>
-              {/* <div className="text-sm text-center">
-                Don&apos;t have an account?{" "}
-                <a href="#" className="underline underline-offset-4">
-                  Sign up
-                </a>
-              </div> */}
               {error && (
                 <div className="text-sm text-center text-red-500">
                   {error}
@@ -107,10 +96,6 @@ export function LoginForm({
           </form>
         </CardContent>
       </Card>
-      {/* <div className="text-balance text-center text-xs text-muted-foreground [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-primary  ">
-        By clicking continue, you agree to our <a href="#">Terms of Service</a>{" "}
-        and <a href="#">Privacy Policy</a>.
-      </div> */}
     </div>
   )
 }
