@@ -30,7 +30,7 @@ it on the server:
 
 ```sh
 curl -fsSL https://vpspilot.dev/install-agent.sh \
-  | sudo VPS_PILOT_TOKEN=vpsp1.… sh -s -- --hub hub.example.com:55001 --version v0.2.0
+  | sudo VPS_PILOT_TOKEN=vpsp1.… sh -s -- --hub hub.example.com:55001 --version v0.7.0
 ```
 
 The script:
@@ -59,7 +59,7 @@ saved ones.
 Each release has `vps-pilot-agent_<version>_amd64.deb` and `_arm64.deb`.
 
 ```sh
-sudo apt install ./vps-pilot-agent_0.2.0_amd64.deb
+sudo apt install ./vps-pilot-agent_0.7.0_amd64.deb
 ```
 
 The package installs `/usr/bin/vps-pilot-agent` and the systemd unit, and
@@ -108,7 +108,10 @@ and `--backoff`.
 | `--backoff` | none | `10` | Seconds to wait before reconnecting. |
 | `--projects-dir` | `VPS_PILOT_PROJECT_DIRS` | `/var/www`, `/home` | Where to look for `config.vpspilot.json`. Repeat the flag, or separate directories with commas in the variable. |
 | `--allow-any-project-path` | `VPS_PILOT_ALLOW_ANY_PROJECT_PATH` | off | Accept project paths added in the dashboard anywhere on disk, not only inside a `--projects-dir`. |
-| `--command-timeout` | `VPS_PILOT_COMMAND_TIMEOUT` | `600` | Seconds a [project command](/docs/projects/#run-a-command) may run before it is killed (at least 1). |
+| `--command-timeout` | `VPS_PILOT_COMMAND_TIMEOUT` | `600` | Seconds a [project command](/docs/projects/#run-a-command) or [cron job](/docs/projects/#cron-jobs) may run before it is killed (at least 1). |
+| `--backup-timeout` | `VPS_PILOT_BACKUP_TIMEOUT` | `3600` | Seconds a [backup](/docs/projects/#back-up) may run before it is stopped (at least 1). |
+
+`vps-pilot-agent --version` prints the agent's version and exits.
 
 Set `RUST_LOG` to change the log level, for example `RUST_LOG=debug`. The
 default is `info`.

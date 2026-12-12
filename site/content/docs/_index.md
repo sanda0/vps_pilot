@@ -65,8 +65,10 @@ details.
 
 ## Where to go next
 
-- [Quick start](/docs/quick-start/): build the hub, log in and connect your
+- [Quick start](/docs/quick-start/): install the hub, log in and connect your
   first server.
+- [Install the hub](/docs/install/): the install script, Docker Compose, a
+  reverse proxy, and moving a hub you already run.
 - [Agent](/docs/agent/): flags, environment variables and exit codes.
 - [Configuration](/docs/configuration/): the `.env` file and the hub's
   command-line flags.
