@@ -62,6 +62,7 @@ email and logs why. See [Alerts](/docs/alerts/#email).
 | `-migrate` | | Apply database migrations and exit. |
 | `-create-superuser` | | Create an admin login (email and password) and exit. |
 | `-create-makefile` | | Write a `makefile` with hub tasks to the current directory and exit. |
+| `-version` | | Print the hub's version and exit. |
 
 ```sh
 ./vps_pilot -port 3000            # dashboard on :3000
@@ -79,8 +80,8 @@ Everything the hub keeps lives in `DB_PATH`:
 
 | Path | Contents |
 | --- | --- |
-| `operational.db` | Logins, nodes, alerts, projects, join tokens, scan settings. |
-| `timeseries.db` | CPU, memory and network history. |
+| `operational.db` | Users and their roles, nodes, join tokens, alerts, projects, scan settings, and the history of command runs, backups and cron jobs. |
+| `timeseries.db` | CPU, memory, disk and network history. |
 | `tls/agent-hub.crt`, `tls/agent-hub.key` | The agent channel certificate, created on first start. |
 
 Back up the whole directory. Losing `tls/` changes the certificate
