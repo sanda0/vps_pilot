@@ -94,7 +94,7 @@ func TestStarredServicesAlert(t *testing.T) {
 	clock := time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC)
 	s.now = func() time.Time { return clock }
 	var sent []string
-	s.notify = func(_ db.GetActiveAlertsByNodeAndMetricRow, m AlertMsg) {
+	s.notify = func(m AlertMsg) {
 		if m.NodeName != "web" || m.NodeIp != "10.0.0.1" {
 			t.Errorf("node %q %q", m.NodeName, m.NodeIp)
 		}
