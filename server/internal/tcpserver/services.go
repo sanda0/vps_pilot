@@ -25,7 +25,7 @@ const maxServiceDescription = 256
 type Services struct {
 	repo *db.Repo
 	// notify sends an alert; tests replace it.
-	notify func(db.GetActiveAlertsByNodeAndMetricRow, AlertMsg)
+	notify func(AlertMsg)
 	now    func() time.Time
 
 	mu       sync.Mutex
@@ -43,8 +43,8 @@ type sentKey struct {
 func NewServices(repo *db.Repo) *Services {
 	return &Services{
 		repo: repo,
-		notify: func(rule db.GetActiveAlertsByNodeAndMetricRow, msg AlertMsg) {
-			go sendAlertNotifications(rule, msg)
+		notify: func(msg AlertMsg) {
+			go sendAlertNotifications(context.Background(), repo, msg)
 		},
 		now:      time.Now,
 		restarts: restartLog{},
@@ -119,7 +119,7 @@ func (s *Services) alert(ctx context.Context, nodeID int64, before []db.NodeServ
 				}
 				s.sent[key] = now
 			}
-			s.notify(rule, AlertMsg{
+			s.notify(AlertMsg{
 				NodeName: rule.NodeName.String, NodeIp: rule.NodeIp, Metric: "Service " + u.Name,
 				CurrentValue: value, Threshold: threshold, Timestamp: now, Resolved: kind == serviceRecovered,
 			})

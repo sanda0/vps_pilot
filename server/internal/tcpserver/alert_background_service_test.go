@@ -62,28 +62,41 @@ func TestFormatBytesPerSec(t *testing.T) {
 	}
 }
 
-// A disk alert notifies only above its threshold, labelled "Disk".
+// A disk alert notifies only above its threshold, labelled "Disk". It goes
+// to the enabled notification destinations, not the webhook on the alert.
 func TestCheckPercentUsageDisk(t *testing.T) {
 	h := newTestHub(t)
 	ctx := context.Background()
 	lastAlertSentTime = make(map[int32]time.Time)
 
-	var got []string
-	discord := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		body, _ := io.ReadAll(r.Body)
-		got = append(got, string(body))
-		w.WriteHeader(http.StatusNoContent)
-	}))
-	defer discord.Close()
+	hook := func(got *[]string) *httptest.Server {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, _ := io.ReadAll(r.Body)
+			*got = append(*got, string(body))
+			w.WriteHeader(http.StatusNoContent)
+		}))
+		t.Cleanup(srv.Close)
+		return srv
+	}
+	var got, disabled, perAlert []string
+	discord, slack, old := hook(&got), hook(&disabled), hook(&perAlert)
 
 	if _, err := h.repo.OperationalDB.Exec(`INSERT INTO nodes (id, name, ip, agent_id) VALUES (1, 'web', '10.0.0.1', 'a')`); err != nil {
 		t.Fatal(err)
+	}
+	for _, d := range []db.CreateNotificationDestinationParams{
+		{Kind: KindDiscord, Target: discord.URL, Enabled: 1},
+		{Kind: KindSlack, Target: slack.URL, Enabled: 0},
+	} {
+		if _, err := h.repo.Queries.CreateNotificationDestination(ctx, d); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if _, err := h.repo.Queries.CreateAlert(ctx, db.CreateAlertParams{
 		NodeID:         1,
 		Metric:         "disk",
 		Threshold:      sql.NullFloat64{Float64: 70, Valid: true},
-		DiscordWebhook: sql.NullString{String: discord.URL, Valid: true},
+		DiscordWebhook: sql.NullString{String: old.URL, Valid: true},
 		IsActive:       sql.NullInt64{Int64: 1, Valid: true},
 	}); err != nil {
 		t.Fatal(err)
@@ -102,5 +115,8 @@ func TestCheckPercentUsageDisk(t *testing.T) {
 		if !strings.Contains(got[0], want) {
 			t.Errorf("notification %s is missing %q", got[0], want)
 		}
+	}
+	if len(disabled) != 0 || len(perAlert) != 0 {
+		t.Errorf("sent to a disabled destination (%d) or the alert's own webhook (%d)", len(disabled), len(perAlert))
 	}
 }
