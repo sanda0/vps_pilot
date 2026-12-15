@@ -155,6 +155,7 @@ export function AlertFrom(props: AlertFromProps) {
                 { value: 'mem', label: 'Memory' },
                 { value: 'disk', label: 'Disk' },
                 { value: 'net', label: 'Network' },
+                { value: 'service', label: 'Starred services' },
               ]
               return (
                 <FormItem>
@@ -241,13 +242,41 @@ export function AlertFrom(props: AlertFromProps) {
               )
               }
             /> </>}
-            
+
+          {form.watch("metric") === "service" && <>
+            <p className="text-sm text-muted-foreground">
+              Alerts when a starred service on this node fails or is no longer loaded, and again when it
+              recovers. Star services in the Services tab.
+            </p>
+            <FormField
+              control={form.control}
+              name="threshold"
+              render={({ field }) => (
+                <FormItem className="w-full">
+                  <FormLabel>Restarts that count as a loop (0 = off)</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="e.g. 3"
+                      type={"number"}
+                      min={0}
+                      value={field.value}
+                      onChange={(e) => field.onChange(+e.target.value)}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </>}
+
           <FormField
             control={form.control}
             name="duration"
             render={({ field }) => (
               <FormItem className="w-full">
-                <FormLabel>Duration (in minutes) </FormLabel> 
+                <FormLabel>
+                  {form.watch("metric") === "service" ? "Window, and wait before repeating (minutes)" : "Duration (in minutes)"}
+                </FormLabel>
                 <FormControl>
                   <Input
                     placeholder="Duration"
