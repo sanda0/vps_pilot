@@ -181,6 +181,14 @@ type NodeSysInfo struct {
 	UpdatedAt       int64           `json:"updated_at"`
 }
 
+type NotificationDestination struct {
+	ID        int64  `json:"id"`
+	Kind      string `json:"kind"`
+	Target    string `json:"target"`
+	Enabled   int64  `json:"enabled"`
+	CreatedAt int64  `json:"created_at"`
+}
+
 type Project struct {
 	ID           string `json:"id"`
 	NodeID       int64  `json:"node_id"`
