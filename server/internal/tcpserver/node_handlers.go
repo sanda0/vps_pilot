@@ -3,7 +3,7 @@ package tcpserver
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+	"log"
 
 	"github.com/sanda0/vps_pilot/internal/agentauth"
 )
@@ -25,12 +25,12 @@ func HandleEnroll(ctx context.Context, c *ConnContext, msg Msg) {
 
 	sysInfo := SystemInfo{}
 	if err := sysInfo.FromBytes(msg.Data); err != nil {
-		fmt.Printf("HandleEnroll: bad sys info from %s: %v\n", c.RemoteAddr, err)
+		log.Printf("HandleEnroll: bad sys info from %s: %v", c.RemoteAddr, err)
 	}
 
 	creds, err := EnrollNode(ctx, c.Repo(), msg.Token, c.IP(), sysInfo)
 	if err != nil {
-		fmt.Printf("HandleEnroll: rejected %s: %v\n", c.RemoteAddr, err)
+		log.Printf("HandleEnroll: rejected %s: %v", c.RemoteAddr, err)
 		c.Reject(reasonBadJoinToken)
 		return
 	}
@@ -41,14 +41,14 @@ func HandleEnroll(ctx context.Context, c *ConnContext, msg Msg) {
 		return
 	}
 	if err := c.Send(Msg{Msg: MsgEnrolled, NodeId: int32(creds.NodeID), Data: data}); err != nil {
-		fmt.Printf("HandleEnroll: %v\n", err)
+		log.Printf("HandleEnroll: %v", err)
 		c.Close()
 		return
 	}
 
 	c.NodeID = creds.NodeID
 	c.Features = sysInfo.Features
-	fmt.Printf("HandleEnroll: node %d enrolled from %s\n", creds.NodeID, c.RemoteAddr)
+	log.Printf("HandleEnroll: node %d enrolled from %s", creds.NodeID, c.RemoteAddr)
 	startStats(c)
 	sendProjectSettings(ctx, c)
 }
@@ -69,25 +69,25 @@ func HandleConnected(ctx context.Context, c *ConnContext, msg Msg) {
 
 	node, err := c.Repo().Queries.GetNodeByAgentID(ctx, sqlString(agentID))
 	if err != nil || !node.KeyHash.Valid || !agentauth.HashEqual(nodeKey, node.KeyHash.String) {
-		fmt.Printf("HandleConnected: rejected %s (agent %q)\n", c.RemoteAddr, agentID)
+		log.Printf("HandleConnected: rejected %s (agent %q)", c.RemoteAddr, agentID)
 		c.Reject(reasonBadCredentials)
 		return
 	}
 
 	if err := c.Repo().Queries.TouchNode(ctx, touchNodeParams(c.IP(), node.ID)); err != nil {
-		fmt.Printf("HandleConnected: touch node %d: %v\n", node.ID, err)
+		log.Printf("HandleConnected: touch node %d: %v", node.ID, err)
 	}
 
 	sysInfo := SystemInfo{}
 	if err := sysInfo.FromBytes(msg.Data); err == nil {
 		if err := UpsertSysInfo(ctx, c.Repo().Queries, node.ID, sysInfo); err != nil {
-			fmt.Printf("HandleConnected: sys info for node %d: %v\n", node.ID, err)
+			log.Printf("HandleConnected: sys info for node %d: %v", node.ID, err)
 		}
 	}
 
 	c.NodeID = node.ID
 	c.Features = sysInfo.Features
-	fmt.Printf("HandleConnected: node %d connected from %s\n", node.ID, c.RemoteAddr)
+	log.Printf("HandleConnected: node %d connected from %s", node.ID, c.RemoteAddr)
 	startStats(c)
 	sendProjectSettings(ctx, c)
 }
@@ -95,7 +95,7 @@ func HandleConnected(ctx context.Context, c *ConnContext, msg Msg) {
 // startStats tells the agent its node ID and asks it to start sending stats.
 func startStats(c *ConnContext) {
 	if err := c.Send(Msg{Msg: MsgSysStat, NodeId: int32(c.NodeID)}); err != nil {
-		fmt.Printf("failed to send sys_stat ack to node %d: %v\n", c.NodeID, err)
+		log.Printf("failed to send sys_stat ack to node %d: %v", c.NodeID, err)
 	}
 }
 
@@ -103,10 +103,10 @@ func startStats(c *ConnContext) {
 func HandleSysInfo(ctx context.Context, c *ConnContext, msg Msg) {
 	sysInfo := SystemInfo{}
 	if err := sysInfo.FromBytes(msg.Data); err != nil {
-		fmt.Printf("HandleSysInfo: bad payload from node %d: %v\n", c.NodeID, err)
+		log.Printf("HandleSysInfo: bad payload from node %d: %v", c.NodeID, err)
 		return
 	}
 	if err := UpsertSysInfo(ctx, c.Repo().Queries, c.NodeID, sysInfo); err != nil {
-		fmt.Printf("HandleSysInfo: node %d: %v\n", c.NodeID, err)
+		log.Printf("HandleSysInfo: node %d: %v", c.NodeID, err)
 	}
 }

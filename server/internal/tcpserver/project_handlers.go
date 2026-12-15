@@ -2,7 +2,7 @@ package tcpserver
 
 import (
 	"context"
-	"fmt"
+	"log"
 )
 
 // HandleProjects is called when an agent sends a "projects" message.
@@ -11,17 +11,17 @@ import (
 // entries that are no longer present.
 func HandleProjects(ctx context.Context, c *ConnContext, msg Msg) {
 	if c.NodeID == 0 {
-		fmt.Printf("HandleProjects: dropping projects message from %s — handshake not complete\n", c.RemoteAddr)
+		log.Printf("HandleProjects: dropping projects message from %s — handshake not complete", c.RemoteAddr)
 		return
 	}
 
 	var payload ProjectSyncPayload
 	if err := payload.FromBytes(msg.Data); err != nil {
-		fmt.Printf("HandleProjects: failed to decode payload from node %d: %v\n", c.NodeID, err)
+		log.Printf("HandleProjects: failed to decode payload from node %d: %v", c.NodeID, err)
 		return
 	}
 
-	fmt.Printf("HandleProjects: node %d reported %d project(s)\n", c.NodeID, len(payload.Projects))
+	log.Printf("HandleProjects: node %d reported %d project(s)", c.NodeID, len(payload.Projects))
 
 	// Run in the same goroutine — the TCP loop is already per-connection so
 	// this does not block other connections. SyncProjects is DB-bound and

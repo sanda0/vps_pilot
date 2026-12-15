@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"sync"
 
 	"github.com/google/uuid"
@@ -56,9 +57,9 @@ type Runs struct {
 // marks a node's runs lost when its connection closes.
 func NewRuns(ctx context.Context, repo *db.Repo, registry *Registry) *Runs {
 	if n, err := repo.Queries.MarkAllRunningCommandRunsLost(ctx); err != nil {
-		fmt.Printf("mark command runs lost: %v\n", err)
+		log.Printf("mark command runs lost: %v", err)
 	} else if n > 0 {
-		fmt.Printf("%d command run(s) were still running when the hub stopped; marked lost\n", n)
+		log.Printf("%d command run(s) were still running when the hub stopped; marked lost", n)
 	}
 	r := &Runs{
 		repo:     repo,
@@ -175,7 +176,7 @@ func (r *Runs) finish(ctx context.Context, c *ConnContext, exit CommandExit) {
 		Status: exit.Status, ExitCode: code, RunAs: exit.RunAs, Error: exit.Error,
 		Truncated: truncated, DurationMs: exit.DurationMs, ID: exit.RunID,
 	}); err != nil {
-		fmt.Printf("finish command run %s: %v\n", exit.RunID, err)
+		log.Printf("finish command run %s: %v", exit.RunID, err)
 	}
 
 	r.mu.Lock()
@@ -211,7 +212,7 @@ var agentStatuses = map[string]bool{"exited": true, "timeout": true, "cancelled"
 func (r *Runs) HandleOutput(ctx context.Context, c *ConnContext, msg Msg) {
 	var out CommandOutput
 	if err := json.Unmarshal(msg.Data, &out); err != nil || (out.Stream != "stdout" && out.Stream != "stderr") {
-		fmt.Printf("HandleOutput: bad command_output from node %d: %v\n", c.NodeID, err)
+		log.Printf("HandleOutput: bad command_output from node %d: %v", c.NodeID, err)
 		return
 	}
 	r.mu.Lock()
@@ -223,7 +224,7 @@ func (r *Runs) HandleOutput(ctx context.Context, c *ConnContext, msg Msg) {
 	if err := r.repo.Queries.AddCommandRunOutput(ctx, db.AddCommandRunOutputParams{
 		RunID: out.RunID, Seq: out.Seq, Stream: out.Stream, Data: out.Data,
 	}); err != nil {
-		fmt.Printf("store output of command run %s: %v\n", out.RunID, err)
+		log.Printf("store output of command run %s: %v", out.RunID, err)
 	}
 	r.mu.Lock()
 	r.publish(out.RunID, RunEvent{Output: &out})
@@ -234,7 +235,7 @@ func (r *Runs) HandleOutput(ctx context.Context, c *ConnContext, msg Msg) {
 func (r *Runs) HandleExit(ctx context.Context, c *ConnContext, msg Msg) {
 	var exit CommandExit
 	if err := json.Unmarshal(msg.Data, &exit); err != nil {
-		fmt.Printf("HandleExit: bad command_exit from node %d: %v\n", c.NodeID, err)
+		log.Printf("HandleExit: bad command_exit from node %d: %v", c.NodeID, err)
 		return
 	}
 	if !agentStatuses[exit.Status] {

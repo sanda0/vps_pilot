@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net"
 	"slices"
 	"sync"
@@ -60,7 +61,7 @@ func (c *ConnContext) Send(msg Msg) error {
 func (c *ConnContext) Reject(reason string) {
 	data, _ := json.Marshal(AuthFailedPayload{Reason: reason})
 	if err := c.Send(Msg{Msg: MsgAuthFailed, Data: data}); err != nil {
-		fmt.Printf("Reject: %v\n", err)
+		log.Printf("Reject: %v", err)
 	}
 	c.Close()
 }
@@ -125,7 +126,7 @@ func (r *Router) Handle(msgType string, h HandlerFunc) {
 func (r *Router) Dispatch(ctx context.Context, c *ConnContext, msg Msg) {
 	h, ok := r.handlers[msg.Msg]
 	if !ok {
-		fmt.Printf("tcpserver: no handler for message type %q (node %d)\n", msg.Msg, c.NodeID)
+		log.Printf("tcpserver: no handler for message type %q (node %d)", msg.Msg, c.NodeID)
 		return
 	}
 
@@ -167,10 +168,10 @@ func (r *Router) serveConn(ctx context.Context, c *ConnContext, registry *Regist
 		if c.NodeID != 0 {
 			registry.Unregister(c)
 		}
-		fmt.Println("Connection closed:", c.RemoteAddr)
+		log.Println("Connection closed:", c.RemoteAddr)
 	}()
 
-	fmt.Println("New connection from", c.RemoteAddr)
+	log.Println("New connection from", c.RemoteAddr)
 
 	// Covers the TLS handshake and the first message.
 	c.conn.SetReadDeadline(time.Now().Add(HandshakeTimeout))
@@ -208,7 +209,7 @@ func RequireHandshake(handshakeMsgTypes ...string) MiddlewareFunc {
 			}
 
 			if c.NodeID == 0 {
-				fmt.Printf("RequireHandshake: dropping %q from %s — handshake not complete\n", msg.Msg, c.RemoteAddr)
+				log.Printf("RequireHandshake: dropping %q from %s — handshake not complete", msg.Msg, c.RemoteAddr)
 				return
 			}
 

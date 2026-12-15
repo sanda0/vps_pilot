@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/google/uuid"
@@ -57,9 +58,9 @@ func NewBackups(ctx context.Context, repo *db.Repo, registry *Registry) *Backups
 func (b *Backups) markLost(ctx context.Context) {
 	before := time.Now().Add(-BackupLostAfter).Unix()
 	if n, err := b.repo.Queries.MarkStaleBackupRunsLost(ctx, before); err != nil {
-		fmt.Printf("mark backup runs lost: %v\n", err)
+		log.Printf("mark backup runs lost: %v", err)
 	} else if n > 0 {
-		fmt.Printf("%d backup run(s) had no result for %v; marked lost\n", n, BackupLostAfter)
+		log.Printf("%d backup run(s) had no result for %v; marked lost", n, BackupLostAfter)
 	}
 }
 
@@ -102,7 +103,7 @@ var (
 func (b *Backups) HandleStarted(ctx context.Context, c *ConnContext, msg Msg) {
 	var s BackupStarted
 	if err := json.Unmarshal(msg.Data, &s); err != nil || s.RunID == "" {
-		fmt.Printf("HandleBackupStarted: bad backup_started from node %d: %v\n", c.NodeID, err)
+		log.Printf("HandleBackupStarted: bad backup_started from node %d: %v", c.NodeID, err)
 		return
 	}
 	if !backupTriggers[s.Trigger] {
@@ -113,7 +114,7 @@ func (b *Backups) HandleStarted(ctx context.Context, c *ConnContext, msg Msg) {
 		TriggerKind: s.Trigger, RunAs: s.RunAs, StartedAt: s.StartedAt,
 	})
 	if err != nil {
-		fmt.Printf("HandleBackupStarted: node %d run %s: %v\n", c.NodeID, s.RunID, err)
+		log.Printf("HandleBackupStarted: node %d run %s: %v", c.NodeID, s.RunID, err)
 	}
 }
 
@@ -121,7 +122,7 @@ func (b *Backups) HandleStarted(ctx context.Context, c *ConnContext, msg Msg) {
 func (b *Backups) HandleResult(ctx context.Context, c *ConnContext, msg Msg) {
 	var r BackupResult
 	if err := json.Unmarshal(msg.Data, &r); err != nil || r.RunID == "" {
-		fmt.Printf("HandleBackupResult: bad backup_result from node %d: %v\n", c.NodeID, err)
+		log.Printf("HandleBackupResult: bad backup_result from node %d: %v", c.NodeID, err)
 		return
 	}
 	if !backupTriggers[r.Trigger] {
@@ -138,6 +139,6 @@ func (b *Backups) HandleResult(ctx context.Context, c *ConnContext, msg Msg) {
 		UploadError: r.Upload.Error, Error: r.Error, DurationMs: r.DurationMS, StartedAt: r.StartedAt,
 	})
 	if err != nil {
-		fmt.Printf("HandleBackupResult: node %d run %s: %v\n", c.NodeID, r.RunID, err)
+		log.Printf("HandleBackupResult: node %d run %s: %v", c.NodeID, r.RunID, err)
 	}
 }
