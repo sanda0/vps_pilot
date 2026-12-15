@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"fmt"
 	"log"
 	"net"
 	"net/http"
@@ -54,11 +53,8 @@ func (n *nodeHandler) SystemStatWSHandler(c *gin.Context) {
 			log.Println(err)
 			return
 		}
-		log.Printf("recv: %s", message)
-
 		var query dto.NodeSystemStatRequestDto
 		query.FromBytes(message)
-		fmt.Println("Query received", query)
 		queryParams <- query
 
 		response := <-result
