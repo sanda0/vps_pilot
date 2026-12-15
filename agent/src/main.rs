@@ -27,13 +27,12 @@ mod services;
 mod sigv4;
 mod slots;
 mod state;
-// Read by the services sampler, added next.
-#[allow(dead_code)]
 mod systemd;
 mod tls;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::sync::Arc;
 use std::time::Duration;
 
 use clap::Parser;
@@ -122,6 +121,18 @@ fn hub_address(hub: &str) -> String {
     }
 }
 
+/// Connects to systemd once at startup. Without it the agent doesn't report
+/// services, and doesn't advertise them to the hub.
+async fn connect_systemd() -> Option<Arc<systemd::Systemd>> {
+    match systemd::Systemd::connect().await {
+        Ok(sd) => Some(Arc::new(sd)),
+        Err(e) => {
+            info!("not reporting services: {e:#}");
+            None
+        }
+    }
+}
+
 /// Resolves on SIGINT or SIGTERM. Returning from main then ends the session,
 /// which stops running project commands; the default SIGTERM action would
 /// kill the agent and leave them running.
@@ -193,6 +204,7 @@ async fn main() -> ExitCode {
         allow_any_project_path: args.allow_any_project_path,
         command_timeout: Duration::from_secs(args.command_timeout),
         slots: slots::Slots::default(),
+        systemd: connect_systemd().await,
     };
     let command_timeout = cfg.command_timeout;
     let backoff = Duration::from_secs(args.backoff);

@@ -37,6 +37,7 @@ pub const MSG_BACKUP_RUN: &str = "backup_run";
 pub const MSG_BACKUP_STARTED: &str = "backup_started";
 pub const MSG_BACKUP_RESULT: &str = "backup_result";
 pub const MSG_CRON_RESULT: &str = "cron_result";
+pub const MSG_SERVICES: &str = "services";
 
 /// Frame envelope.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]

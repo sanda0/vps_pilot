@@ -29,8 +29,10 @@ use crate::protocol::{
 };
 use crate::runs::Runs;
 use crate::scanner;
+use crate::services;
 use crate::slots::Slots;
 use crate::state::State;
+use crate::systemd::Systemd;
 use crate::tls;
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -70,6 +72,8 @@ pub struct Config {
     pub command_timeout: Duration,
     /// Shared with cron jobs, which outlive sessions.
     pub slots: Slots,
+    /// Set when systemd answered at startup: services are reported.
+    pub systemd: Option<Arc<Systemd>>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -120,7 +124,10 @@ pub async fn run_session(
     let stream = tls::connect(tcp, tls::client_config(&fingerprint)?).await?;
     let (mut rd, mut wr) = tokio::io::split(stream);
 
-    let info = collector.system_info();
+    let mut info = collector.system_info();
+    if cfg.systemd.is_some() {
+        info.features.push("services");
+    }
     let hello = match (&state, &cfg.join) {
         (Some(s), _) => Msg::new(MSG_CONNECTED).with_token(s.connect_token()),
         (None, Some(join)) => Msg::new(MSG_ENROLL).with_token(join.secret.clone()),
@@ -187,6 +194,10 @@ pub async fn run_session(
         max_output: MAX_COMMAND_OUTPUT,
     };
     let mut runs = Runs::new(limits, out_tx.clone(), cfg.slots.clone());
+    let _services_guard = cfg.systemd.clone().map(|sd| {
+        let task = tokio::spawn(services::sample_loop(sd, out_tx.clone()));
+        AbortOnDrop(task.abort_handle())
+    });
     let mut logs = Logs::new("/proc/self/exe".into(), LOG_FOLLOW_LIMIT, out_tx);
 
     let mut ticker = tokio::time::interval(cfg.interval);

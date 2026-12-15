@@ -2,10 +2,71 @@
 //! docs/PROTOCOL.md#services.
 
 use std::collections::HashMap;
-use std::time::Instant;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
-use crate::protocol::{ServiceInfo, ServiceList};
-use crate::systemd::{Details, Unit};
+use tokio::sync::mpsc;
+use tokio::time::{MissedTickBehavior, interval};
+use tracing::{debug, warn};
+
+use crate::protocol::{MSG_SERVICES, Msg, ServiceInfo, ServiceList};
+use crate::systemd::{Details, Systemd, Unit};
+
+/// How often a full snapshot is sent.
+const SNAPSHOT_INTERVAL: Duration = Duration::from_secs(30);
+/// How often units are listed to catch a state change early.
+const CHECK_INTERVAL: Duration = Duration::from_secs(5);
+
+/// Sends a `services` snapshot right away, every 30 seconds, and as soon as
+/// a unit changes state or a unit appears or goes away. Runs until `out` is
+/// closed.
+pub async fn sample_loop(sd: Arc<Systemd>, out: mpsc::Sender<Msg>) {
+    let mut snapshots = Snapshots::default();
+    let mut last: Option<Vec<(String, String)>> = None;
+    let mut snapshot = interval(SNAPSHOT_INTERVAL);
+    snapshot.set_missed_tick_behavior(MissedTickBehavior::Skip);
+    let mut check = interval(CHECK_INTERVAL);
+    check.set_missed_tick_behavior(MissedTickBehavior::Skip);
+    loop {
+        let units = tokio::select! {
+            _ = snapshot.tick() => match sd.list_services().await {
+                Ok(units) => units,
+                Err(e) => {
+                    warn!("can't list services: {e:#}");
+                    continue;
+                }
+            },
+            _ = check.tick() => match sd.list_services().await {
+                Ok(units) if last.as_ref() != Some(&states(&units)) => {
+                    snapshot.reset();
+                    units
+                }
+                Ok(_) => continue,
+                Err(e) => {
+                    debug!("can't list services: {e:#}");
+                    continue;
+                }
+            },
+        };
+        last = Some(states(&units));
+        let mut with_details = Vec::with_capacity(units.len());
+        for unit in units {
+            let details = sd.details(&unit).await;
+            with_details.push((unit, details));
+        }
+        let list = snapshots.build(with_details, Instant::now());
+        let msg = match Msg::new(MSG_SERVICES).with_data(&list) {
+            Ok(msg) => msg,
+            Err(e) => {
+                warn!("can't encode services: {e:#}");
+                continue;
+            }
+        };
+        if out.send(msg).await.is_err() {
+            return;
+        }
+    }
+}
 
 /// Builds snapshots, remembering each unit's CPU time for the next one.
 #[derive(Default)]
@@ -126,6 +187,26 @@ mod tests {
         assert_eq!(list.units[0].cpu_percent, None);
         assert_eq!(list.units[0].memory, None);
         assert_eq!(list.units[0].since, Some(1_792_915_200));
+    }
+
+    /// Needs a running systemd: `cargo test services -- --ignored`.
+    #[tokio::test]
+    #[ignore]
+    async fn sends_a_snapshot_at_once() {
+        let sd = Arc::new(Systemd::connect().await.unwrap());
+        let (tx, mut rx) = mpsc::channel(1);
+        let task = tokio::spawn(sample_loop(sd, tx));
+        let started = Instant::now();
+        let msg = tokio::time::timeout(Duration::from_secs(10), rx.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        task.abort();
+        let list: serde_json::Value = msg.data.unwrap();
+        let units = list["units"].as_array().unwrap();
+        assert_eq!(msg.kind, MSG_SERVICES);
+        assert!(!units.is_empty());
+        eprintln!("{} units in {:?}", units.len(), started.elapsed());
     }
 
     #[test]
