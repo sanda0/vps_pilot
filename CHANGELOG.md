@@ -6,6 +6,9 @@ User-facing changes to VPS Pilot. The format follows
 
 ## Unreleased
 
+### Changed
+- VPS Pilot is now licensed under the MIT License (it was AGPL-3.0-only).
+
 ## v0.7.0 - 2026-12-10
 
 ### Upgrade notes
