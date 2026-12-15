@@ -6,6 +6,7 @@ import { CommandOutput, CommandRun } from "@/types/command_run";
 import { LogFiles } from "@/types/log";
 import { BackupRun } from "@/types/backup";
 import { CronJob, CronRun } from "@/types/cron";
+import { NodeServices } from "@/types/service";
 import { DashboardUser, NewUser } from "@/types/user";
 import { Role } from "@/lib/roles";
 
@@ -197,6 +198,14 @@ export const cronApi = {
       params: { command, limit },
     });
     return response.data.data ?? [];
+  },
+};
+
+// A node's systemd services, as its agent last reported them.
+export const servicesApi = {
+  list: async (nodeId: number) => {
+    const response = await api.get<NodeServices>(`/nodes/${nodeId}/services`);
+    return { ...response.data, data: response.data.data ?? [] };
   },
 };
 
