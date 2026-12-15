@@ -450,7 +450,7 @@ ls server/cmd/app/dist/
 
 ## 🤝 Contributing
 
-Contributions are welcome! Before you start:
+Contributions are welcome! [CONTRIBUTING.md](CONTRIBUTING.md) has the full guide, and everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md). Before you start:
 
 - Read [SCOPE.md](SCOPE.md): it lists what VPS Pilot does and what belongs in other tools.
 - Keep pull requests under 1000 changed lines and each commit under 200, with one concern per pull request.
