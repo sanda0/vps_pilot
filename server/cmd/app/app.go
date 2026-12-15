@@ -16,6 +16,7 @@ import (
 	"github.com/sanda0/vps_pilot/internal/middleware"
 	"github.com/sanda0/vps_pilot/internal/roles"
 	"github.com/sanda0/vps_pilot/internal/services"
+	"github.com/sanda0/vps_pilot/internal/tcpserver"
 	"github.com/sanda0/vps_pilot/internal/utils"
 )
 
@@ -56,6 +57,7 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 	backupHandler := handlers.NewBackupHandler(backupService)
 	cronHandler := handlers.NewCronHandler(cronService)
 	serviceHandler := handlers.NewServiceHandler(serviceService)
+	notificationHandler := handlers.NewNotificationHandler(services.NewNotificationService(ctx, repo, tcpserver.Notifier{}))
 
 	server := gin.Default()
 
@@ -143,6 +145,14 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 			users.PUT("/:id/role", usersHandler.UpdateRole)
 			users.PUT("/:id/password", usersHandler.ResetPassword)
 			users.DELETE("/:id", usersHandler.Delete)
+		}
+		notifications := dashboard.Group("/notifications", admin)
+		{
+			notifications.GET("", notificationHandler.List)
+			notifications.POST("", notificationHandler.Create)
+			notifications.PUT("/:id", notificationHandler.Update)
+			notifications.DELETE("/:id", notificationHandler.Delete)
+			notifications.POST("/:id/test", notificationHandler.Test)
 		}
 	}
 
