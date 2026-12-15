@@ -72,6 +72,24 @@ func (q *Queries) MarkNodeServicesMissing(ctx context.Context, nodeID int64) err
 	return err
 }
 
+const setNodeServiceStarred = `-- name: SetNodeServiceStarred :execrows
+UPDATE node_services SET starred = ? WHERE node_id = ? AND name = ?
+`
+
+type SetNodeServiceStarredParams struct {
+	Starred int64  `json:"starred"`
+	NodeID  int64  `json:"node_id"`
+	Name    string `json:"name"`
+}
+
+func (q *Queries) SetNodeServiceStarred(ctx context.Context, arg SetNodeServiceStarredParams) (int64, error) {
+	result, err := q.exec(ctx, q.setNodeServiceStarredStmt, setNodeServiceStarred, arg.Starred, arg.NodeID, arg.Name)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const upsertNodeService = `-- name: UpsertNodeService :exec
 INSERT INTO node_services (
   node_id, name, description, load_state, active_state, sub_state, since,

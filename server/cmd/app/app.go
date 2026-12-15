@@ -28,7 +28,7 @@ func hasEmbeddedUI() bool {
 	return err == nil
 }
 
-func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentEnrollment, agents services.ProjectAgents, runner services.CommandRunner, logs services.LogReader, backups services.Backupper) {
+func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentEnrollment, agents services.ProjectAgents, runner services.CommandRunner, logs services.LogReader, backups services.Backupper, serviceAgents services.ServiceAgents) {
 
 	utils.WarnTokenConfig()
 
@@ -42,6 +42,7 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 	logService := services.NewLogService(ctx, repo, logs)
 	backupService := services.NewBackupService(ctx, repo, backups)
 	cronService := services.NewCronService(ctx, repo)
+	serviceService := services.NewServiceService(ctx, repo, serviceAgents)
 
 	//init handlers
 	userHandler := handlers.NewAuthHandler(userService)
@@ -54,6 +55,7 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 	logHandler := handlers.NewLogHandler(logService)
 	backupHandler := handlers.NewBackupHandler(backupService)
 	cronHandler := handlers.NewCronHandler(cronService)
+	serviceHandler := handlers.NewServiceHandler(serviceService)
 
 	server := gin.Default()
 
@@ -101,6 +103,8 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 			nodes.POST("/:id/rescan-projects", operator, projectScanHandler.Rescan)
 			nodes.POST("/:id/project-paths", admin, projectScanHandler.AddPath)
 			nodes.DELETE("/:id/project-paths/:pathId", admin, projectScanHandler.DeletePath)
+			nodes.GET("/:id/services", serviceHandler.List)
+			nodes.PUT("/:id/services/:name/star", operator, serviceHandler.Star)
 		}
 		alerts := dashboard.Group("/alerts")
 		{
