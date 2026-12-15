@@ -3,6 +3,7 @@ import { useAtomValue } from "jotai";
 import { Loader2, Send, Trash2, TriangleAlert } from "lucide-react";
 import { SocialIcon } from "react-social-icons";
 import { userAtom } from "@/atoms/user";
+import { AddDestinationForm } from "@/components/add-destination-form";
 import { apiErrorMessage, notificationsApi } from "@/lib/api";
 import { roleAllows } from "@/lib/roles";
 import { NotificationDestination } from "@/types/notification";
@@ -126,6 +127,8 @@ export default function NotificationsPage() {
           </AlertDescription>
         </Alert>
       )}
+
+      {isAdmin && !loading && !error && <AddDestinationForm onAdded={(d) => setDests((list) => [...list, d])} />}
 
       {!isAdmin ? (
         <p className="text-muted-foreground">Only admins can manage notifications.</p>
