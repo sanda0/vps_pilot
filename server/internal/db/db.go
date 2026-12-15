@@ -78,6 +78,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deleteExpiredJoinTokensStmt, err = db.PrepareContext(ctx, deleteExpiredJoinTokens); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteExpiredJoinTokens: %w", err)
 	}
+	if q.deleteMissingNodeServicesStmt, err = db.PrepareContext(ctx, deleteMissingNodeServices); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteMissingNodeServices: %w", err)
+	}
 	if q.deleteNodeStmt, err = db.PrepareContext(ctx, deleteNode); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteNode: %w", err)
 	}
@@ -192,6 +195,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listNodeProjectPathsStmt, err = db.PrepareContext(ctx, listNodeProjectPaths); err != nil {
 		return nil, fmt.Errorf("error preparing query ListNodeProjectPaths: %w", err)
 	}
+	if q.listNodeServicesStmt, err = db.PrepareContext(ctx, listNodeServices); err != nil {
+		return nil, fmt.Errorf("error preparing query ListNodeServices: %w", err)
+	}
 	if q.listProjectsStmt, err = db.PrepareContext(ctx, listProjects); err != nil {
 		return nil, fmt.Errorf("error preparing query ListProjects: %w", err)
 	}
@@ -206,6 +212,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.markAllRunningCommandRunsLostStmt, err = db.PrepareContext(ctx, markAllRunningCommandRunsLost); err != nil {
 		return nil, fmt.Errorf("error preparing query MarkAllRunningCommandRunsLost: %w", err)
+	}
+	if q.markNodeServicesMissingStmt, err = db.PrepareContext(ctx, markNodeServicesMissing); err != nil {
+		return nil, fmt.Errorf("error preparing query MarkNodeServicesMissing: %w", err)
 	}
 	if q.markStaleBackupRunsLostStmt, err = db.PrepareContext(ctx, markStaleBackupRunsLost); err != nil {
 		return nil, fmt.Errorf("error preparing query MarkStaleBackupRunsLost: %w", err)
@@ -251,6 +260,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.updateUserRoleStmt, err = db.PrepareContext(ctx, updateUserRole); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateUserRole: %w", err)
+	}
+	if q.upsertNodeServiceStmt, err = db.PrepareContext(ctx, upsertNodeService); err != nil {
+		return nil, fmt.Errorf("error preparing query UpsertNodeService: %w", err)
 	}
 	if q.upsertProjectStmt, err = db.PrepareContext(ctx, upsertProject); err != nil {
 		return nil, fmt.Errorf("error preparing query UpsertProject: %w", err)
@@ -348,6 +360,11 @@ func (q *Queries) Close() error {
 	if q.deleteExpiredJoinTokensStmt != nil {
 		if cerr := q.deleteExpiredJoinTokensStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteExpiredJoinTokensStmt: %w", cerr)
+		}
+	}
+	if q.deleteMissingNodeServicesStmt != nil {
+		if cerr := q.deleteMissingNodeServicesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteMissingNodeServicesStmt: %w", cerr)
 		}
 	}
 	if q.deleteNodeStmt != nil {
@@ -540,6 +557,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listNodeProjectPathsStmt: %w", cerr)
 		}
 	}
+	if q.listNodeServicesStmt != nil {
+		if cerr := q.listNodeServicesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listNodeServicesStmt: %w", cerr)
+		}
+	}
 	if q.listProjectsStmt != nil {
 		if cerr := q.listProjectsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listProjectsStmt: %w", cerr)
@@ -563,6 +585,11 @@ func (q *Queries) Close() error {
 	if q.markAllRunningCommandRunsLostStmt != nil {
 		if cerr := q.markAllRunningCommandRunsLostStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing markAllRunningCommandRunsLostStmt: %w", cerr)
+		}
+	}
+	if q.markNodeServicesMissingStmt != nil {
+		if cerr := q.markNodeServicesMissingStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing markNodeServicesMissingStmt: %w", cerr)
 		}
 	}
 	if q.markStaleBackupRunsLostStmt != nil {
@@ -640,6 +667,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing updateUserRoleStmt: %w", cerr)
 		}
 	}
+	if q.upsertNodeServiceStmt != nil {
+		if cerr := q.upsertNodeServiceStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing upsertNodeServiceStmt: %w", cerr)
+		}
+	}
 	if q.upsertProjectStmt != nil {
 		if cerr := q.upsertProjectStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing upsertProjectStmt: %w", cerr)
@@ -702,6 +734,7 @@ type Queries struct {
 	deactivateAlertStmt                *sql.Stmt
 	deleteAlertStmt                    *sql.Stmt
 	deleteExpiredJoinTokensStmt        *sql.Stmt
+	deleteMissingNodeServicesStmt      *sql.Stmt
 	deleteNodeStmt                     *sql.Stmt
 	deleteNodeProjectPathStmt          *sql.Stmt
 	deleteProjectStmt                  *sql.Stmt
@@ -740,11 +773,13 @@ type Queries struct {
 	listCommandRunsByProjectStmt       *sql.Stmt
 	listCronRunsByJobStmt              *sql.Stmt
 	listNodeProjectPathsStmt           *sql.Stmt
+	listNodeServicesStmt               *sql.Stmt
 	listProjectsStmt                   *sql.Stmt
 	listProjectsByNodeStmt             *sql.Stmt
 	listProjectsWithNodesStmt          *sql.Stmt
 	listUsersStmt                      *sql.Stmt
 	markAllRunningCommandRunsLostStmt  *sql.Stmt
+	markNodeServicesMissingStmt        *sql.Stmt
 	markStaleBackupRunsLostStmt        *sql.Stmt
 	pruneCronRunsStmt                  *sql.Stmt
 	recordNodeProjectScanStmt          *sql.Stmt
@@ -760,6 +795,7 @@ type Queries struct {
 	updateNodeSysInfoStmt              *sql.Stmt
 	updateUserPasswordStmt             *sql.Stmt
 	updateUserRoleStmt                 *sql.Stmt
+	upsertNodeServiceStmt              *sql.Stmt
 	upsertProjectStmt                  *sql.Stmt
 }
 
@@ -785,6 +821,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		deactivateAlertStmt:                q.deactivateAlertStmt,
 		deleteAlertStmt:                    q.deleteAlertStmt,
 		deleteExpiredJoinTokensStmt:        q.deleteExpiredJoinTokensStmt,
+		deleteMissingNodeServicesStmt:      q.deleteMissingNodeServicesStmt,
 		deleteNodeStmt:                     q.deleteNodeStmt,
 		deleteNodeProjectPathStmt:          q.deleteNodeProjectPathStmt,
 		deleteProjectStmt:                  q.deleteProjectStmt,
@@ -823,11 +860,13 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listCommandRunsByProjectStmt:       q.listCommandRunsByProjectStmt,
 		listCronRunsByJobStmt:              q.listCronRunsByJobStmt,
 		listNodeProjectPathsStmt:           q.listNodeProjectPathsStmt,
+		listNodeServicesStmt:               q.listNodeServicesStmt,
 		listProjectsStmt:                   q.listProjectsStmt,
 		listProjectsByNodeStmt:             q.listProjectsByNodeStmt,
 		listProjectsWithNodesStmt:          q.listProjectsWithNodesStmt,
 		listUsersStmt:                      q.listUsersStmt,
 		markAllRunningCommandRunsLostStmt:  q.markAllRunningCommandRunsLostStmt,
+		markNodeServicesMissingStmt:        q.markNodeServicesMissingStmt,
 		markStaleBackupRunsLostStmt:        q.markStaleBackupRunsLostStmt,
 		pruneCronRunsStmt:                  q.pruneCronRunsStmt,
 		recordNodeProjectScanStmt:          q.recordNodeProjectScanStmt,
@@ -843,6 +882,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		updateNodeSysInfoStmt:              q.updateNodeSysInfoStmt,
 		updateUserPasswordStmt:             q.updateUserPasswordStmt,
 		updateUserRoleStmt:                 q.updateUserRoleStmt,
+		upsertNodeServiceStmt:              q.upsertNodeServiceStmt,
 		upsertProjectStmt:                  q.upsertProjectStmt,
 	}
 }

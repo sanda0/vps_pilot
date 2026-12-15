@@ -152,6 +152,22 @@ type NodeProjectScan struct {
 	UpdatedAt     int64         `json:"updated_at"`
 }
 
+type NodeService struct {
+	NodeID      int64           `json:"node_id"`
+	Name        string          `json:"name"`
+	Description string          `json:"description"`
+	LoadState   string          `json:"load_state"`
+	ActiveState string          `json:"active_state"`
+	SubState    string          `json:"sub_state"`
+	Since       sql.NullInt64   `json:"since"`
+	Restarts    int64           `json:"restarts"`
+	Memory      sql.NullInt64   `json:"memory"`
+	CpuPercent  sql.NullFloat64 `json:"cpu_percent"`
+	Starred     int64           `json:"starred"`
+	Present     int64           `json:"present"`
+	UpdatedAt   int64           `json:"updated_at"`
+}
+
 type NodeSysInfo struct {
 	ID              int64           `json:"id"`
 	NodeID          int64           `json:"node_id"`
