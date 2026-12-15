@@ -186,7 +186,7 @@ Then create your admin account:
 ./vps_pilot -create-superuser
 ```
 
-Follow the interactive prompts to set a username and password.
+Enter an email address and a password at the prompts. Use them to sign in to the dashboard.
 
 ---
 
