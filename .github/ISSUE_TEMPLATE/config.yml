@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/sanda0/vps_pilot/security/advisories/new
+    about: Please report security problems privately, not in a public issue.
+  - name: Ask a question
+    url: https://github.com/sanda0/vps_pilot/discussions
+    about: Questions about setting up or using VPS Pilot.
+  - name: Documentation
+    url: https://vpspilot.dev/docs/
+    about: Install, configuration and protocol docs.

@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest something VPS Pilot should do.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please read [SCOPE.md](https://github.com/sanda0/vps_pilot/blob/main/SCOPE.md) first.
+        Deploys from Git, provisioning, container orchestration, remote file
+        editing and open shells are out of scope.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like?
+      description: How it could work, from your point of view.
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Which part?
+      multiple: true
+      options:
+        - Hub
+        - Agent
+        - Dashboard
+        - config.vpspilot.json
+        - Website / docs
+        - Not sure
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other ways you've tried or considered.
