@@ -27,3 +27,6 @@ DELETE FROM node_services WHERE node_id = ? AND present = 0 AND starred = 0;
 
 -- name: ListNodeServices :many
 SELECT * FROM node_services WHERE node_id = ? ORDER BY name;
+
+-- name: SetNodeServiceStarred :execrows
+UPDATE node_services SET starred = ? WHERE node_id = ? AND name = ?;

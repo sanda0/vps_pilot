@@ -231,6 +231,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.setNodeCredentialsStmt, err = db.PrepareContext(ctx, setNodeCredentials); err != nil {
 		return nil, fmt.Errorf("error preparing query SetNodeCredentials: %w", err)
 	}
+	if q.setNodeServiceStarredStmt, err = db.PrepareContext(ctx, setNodeServiceStarred); err != nil {
+		return nil, fmt.Errorf("error preparing query SetNodeServiceStarred: %w", err)
+	}
 	if q.startBackupRunStmt, err = db.PrepareContext(ctx, startBackupRun); err != nil {
 		return nil, fmt.Errorf("error preparing query StartBackupRun: %w", err)
 	}
@@ -617,6 +620,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing setNodeCredentialsStmt: %w", cerr)
 		}
 	}
+	if q.setNodeServiceStarredStmt != nil {
+		if cerr := q.setNodeServiceStarredStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing setNodeServiceStarredStmt: %w", cerr)
+		}
+	}
 	if q.startBackupRunStmt != nil {
 		if cerr := q.startBackupRunStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing startBackupRunStmt: %w", cerr)
@@ -785,6 +793,7 @@ type Queries struct {
 	recordNodeProjectScanStmt          *sql.Stmt
 	setJoinTokenUsedByStmt             *sql.Stmt
 	setNodeCredentialsStmt             *sql.Stmt
+	setNodeServiceStarredStmt          *sql.Stmt
 	startBackupRunStmt                 *sql.Stmt
 	touchNodeStmt                      *sql.Stmt
 	updateAlertStmt                    *sql.Stmt
@@ -872,6 +881,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		recordNodeProjectScanStmt:          q.recordNodeProjectScanStmt,
 		setJoinTokenUsedByStmt:             q.setJoinTokenUsedByStmt,
 		setNodeCredentialsStmt:             q.setNodeCredentialsStmt,
+		setNodeServiceStarredStmt:          q.setNodeServiceStarredStmt,
 		startBackupRunStmt:                 q.startBackupRunStmt,
 		touchNodeStmt:                      q.touchNodeStmt,
 		updateAlertStmt:                    q.updateAlertStmt,
