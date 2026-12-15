@@ -20,7 +20,10 @@ mod protocol;
 mod runs;
 mod s3;
 mod scanner;
+// Sends `services` snapshots, wired in next.
 mod schedule;
+#[allow(dead_code)]
+mod services;
 mod sigv4;
 mod slots;
 mod state;

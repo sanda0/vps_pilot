@@ -463,3 +463,25 @@ pub struct CronResult {
     pub truncated: bool,
     pub error: String,
 }
+
+/// Sent by the agent in `services`: every loaded systemd service.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ServiceList {
+    pub units: Vec<ServiceInfo>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ServiceInfo {
+    pub name: String,
+    pub description: String,
+    pub load_state: String,
+    pub active_state: String,
+    pub sub_state: String,
+    /// Unix seconds when `active_state` last changed.
+    pub since: Option<u64>,
+    pub restarts: u32,
+    /// Bytes.
+    pub memory: Option<u64>,
+    /// Percent of one core since the previous snapshot.
+    pub cpu_percent: Option<f64>,
+}
