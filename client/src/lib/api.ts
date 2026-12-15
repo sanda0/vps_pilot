@@ -8,6 +8,7 @@ import { BackupRun } from "@/types/backup";
 import { CronJob, CronRun } from "@/types/cron";
 import { NodeServices } from "@/types/service";
 import { DashboardUser, NewUser } from "@/types/user";
+import { DestinationKind, NotificationDestination, NotificationList } from "@/types/notification";
 import { Role } from "@/lib/roles";
 
 const api = axios.create({
@@ -242,6 +243,33 @@ export const usersApi = {
 };
 
 // The hub's error message from a failed request, or `fallback`.
+// Where alerts are sent. Admin only: webhook URLs carry secrets.
+export const notificationsApi = {
+  list: async () => {
+    const response = await api.get<NotificationList>("/notifications");
+    return { data: response.data.data ?? [], email_configured: response.data.email_configured };
+  },
+
+  create: async (kind: DestinationKind, target: string) => {
+    const response = await api.post<{ data: NotificationDestination }>("/notifications", { kind, target });
+    return response.data.data;
+  },
+
+  setEnabled: async (id: number, enabled: boolean) => {
+    const response = await api.put<{ data: NotificationDestination }>(`/notifications/${id}`, { enabled });
+    return response.data.data;
+  },
+
+  // Sends a test message; rejects with the reason when it isn't delivered.
+  test: async (id: number) => {
+    await api.post(`/notifications/${id}/test`);
+  },
+
+  remove: async (id: number) => {
+    await api.delete(`/notifications/${id}`);
+  },
+};
+
 export function apiErrorMessage(err: unknown, fallback: string): string {
   if (axios.isAxiosError(err) && typeof err.response?.data?.error === "string") {
     return err.response.data.error;

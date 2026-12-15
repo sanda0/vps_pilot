@@ -40,7 +40,11 @@ const data = {
         {
           title: "Users",
           url: "/users",
-        }
+        },
+        {
+          title: "Notifications",
+          url: "/notifications",
+        },
       ],
     },
   ],
@@ -51,7 +55,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const [user] = useAtom<User | null>(userAtom)
   const userName = user?.username?.trim() || user?.email?.trim() || ""
   const userEmail = user?.email?.trim() || ""
-  // Settings only holds Users, which is admin-only.
+  // Settings holds Users and Notifications, both admin-only.
   const navMain = roleAllows(user?.role, "admin")
     ? data.navMain
     : data.navMain.filter((item) => item.title !== "Settings")
