@@ -42,6 +42,14 @@ User-facing changes to VPS Pilot. The format follows
   cards no longer show channel icons. The alerts API still accepts `email`,
   `discord` and `slack`, but ignores them.
 
+### Fixed
+- Signing in with an unknown email and with a wrong password now get the
+  same 401 answer, so the login form no longer tells them apart (#174).
+- The alert form shows why saving failed instead of doing nothing, and its
+  Submit button is disabled while saving (#169).
+- The hub's agent-channel log lines carry a timestamp (#171), and the hub and
+  dashboard no longer log every metrics message (#170).
+
 ## v0.7.0 - 2026-12-10
 
 ### Upgrade notes
