@@ -35,7 +35,7 @@ import {
   Switch
 } from "@/components/ui/switch"
 import { useState } from "react"
-import api from "@/lib/api"
+import api, { apiErrorMessage } from "@/lib/api"
 import { useParams } from "react-router"
 import { Alert } from "@/models/alert"
 
@@ -101,6 +101,7 @@ export function AlertFrom(props: AlertFromProps) {
   const { id } = useParams<{ id: string }>();
 
   const [isPending, setIsPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -120,27 +121,23 @@ export function AlertFrom(props: AlertFromProps) {
     },
   })
 
-  const onSubmit = () => {
-
+  const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIsPending(true)
-    console.log("Submit")
-    console.log(form.getValues())
-    if (props.alert?.id) {
-      api.put(`/alerts`, form.getValues()).then((res) => {
-        console.log(res)
-        setIsPending(false)
-        props.onFinished()
-        form.reset()
+    setError(null)
+    try {
+      if (props.alert?.id) {
+        await api.put('/alerts', values)
+      } else {
+        await api.post('/alerts', values)
       }
-      )
-    } else {
-      api.post('/alerts', form.getValues()).then((res) => {
-        console.log(res)
-        setIsPending(false)
-        props.onFinished()
-        form.reset()
-      })
+    } catch (err) {
+      setError(apiErrorMessage(err, "Failed to save the alert"))
+      return
+    } finally {
+      setIsPending(false)
     }
+    props.onFinished()
+    form.reset()
   }
 
   return (
@@ -161,11 +158,11 @@ export function AlertFrom(props: AlertFromProps) {
               ]
               return (
                 <FormItem>
-                  <FormLabel>Select Matric</FormLabel> *
+                  <FormLabel>Select metric</FormLabel> *
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select Matric" />
+                        <SelectValue placeholder="Select metric" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -356,8 +353,9 @@ export function AlertFrom(props: AlertFromProps) {
               </FormItem>
             )}
           />
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex items-center justify-end w-full pt-3">
-            <Button className="rounded-lg" size="sm">
+            <Button type="submit" className="rounded-lg" size="sm" disabled={isPending}>
               {isPending ? 'Submitting...' : 'Submit'}
             </Button>
           </div>
