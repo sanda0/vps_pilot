@@ -96,6 +96,7 @@ A node can have only one live connection. A second successful `connected` closes
 | `backup_started` | agent → hub | `BackupStarted` |
 | `backup_result` | agent → hub | `BackupResult` |
 | `cron_result` | agent → hub | `CronResult`, see [Cron jobs](#cron-jobs) |
+| `services` | agent → hub | `ServiceList`, see [Services](#services) |
 
 Unknown types are ignored by both sides.
 
@@ -386,6 +387,29 @@ Each field is `*`, a value, a range `a-b`, a step `*/n` or `a-b/n`, or a comma-s
 | `rejected` | Not started, see **Checks** above | `null` |
 | `failed` | Couldn't be started (e.g. spawn or `setuid` failed) | `null` |
 
+## Services
+
+The agent reports the systemd services on its server: state, uptime, restarts, memory and CPU. It only reads. The hub sends nothing, so it can't start, stop or restart a service. To restart one from the dashboard, declare it as a [command](#run-commands).
+
+```
+agent → hub   services   data = { units: [ … ] }   (every 30s, and soon after a unit changes state)
+```
+
+An agent supports this only if its `SystemInfo.features` contains `"services"`. It advertises the feature only if it reached systemd at startup, so a node without it (a container, a non-systemd distro) shows that services aren't available instead of an empty list. There is nothing to send.
+
+### What the agent reads
+
+- **Where.** `org.freedesktop.systemd1` on the system bus, over D-Bus. Reading unit properties needs no privileges, so this works when the agent doesn't run as root.
+- **Which units.** Every unit `ListUnits` returns whose name ends in `.service`: running, failed and other loaded units. Units installed but never loaded don't appear. At most 1000 units are sent, sorted by name.
+- **Read only.** The agent calls `ListUnits` and reads properties. It never calls a method that changes a unit.
+
+### When it sends
+
+- **Snapshot.** Every 30 seconds the agent reads each unit's details and sends a `services` message with all units. The first one goes right after the handshake.
+- **State changes.** Every 5 seconds it calls `ListUnits` alone. If a unit's `active_state` changed, or a unit appeared or went away, it sends a snapshot at once, with details refreshed.
+- **Complete.** Each message holds every unit. A unit missing from it is no longer loaded.
+- **Not buffered.** Snapshots aren't kept while the hub is unreachable; the next one after reconnecting replaces them. The hub decides what counts as a failure or a restart loop.
+
 ## Payloads
 
 `SystemInfo`
@@ -400,11 +424,11 @@ Each field is `*`, a value, a range `a-b`, a step `*/n` or `a-b/n`, or a comma-s
   "cpus": 4,
   "total_memory": 8221474816,
   "agent_version": "v0.7.0",
-  "features": ["commands", "logs", "backups", "cron"]
+  "features": ["commands", "logs", "backups", "cron", "services"]
 }
 ```
 
-`hostname` names the node on first enrollment. `total_memory` is in bytes. `agent_version` and `features` were added in v0.3. When they are missing, the hub treats the agent as v0.2 with no features. `features` lists what the agent can do beyond streaming stats and projects. The values are `commands` ([Run commands](#run-commands), v0.3), `logs` ([Read logs](#read-logs), v0.4), `backups` ([Back up](#back-up), v0.5) and `cron` ([Cron jobs](#cron-jobs), v0.6).
+`hostname` names the node on first enrollment. `total_memory` is in bytes. `agent_version` and `features` were added in v0.3. When they are missing, the hub treats the agent as v0.2 with no features. `features` lists what the agent can do beyond streaming stats and projects. The values are `commands` ([Run commands](#run-commands), v0.3), `logs` ([Read logs](#read-logs), v0.4), `backups` ([Back up](#back-up), v0.5) `cron` ([Cron jobs](#cron-jobs), v0.6) and `services` ([Services](#services), v0.8).
 
 `CommandRun`
 
@@ -588,3 +612,46 @@ Each field is `*`, a value, a range `a-b`, a step `*/n` or `a-b/n`, or a comma-s
 ```
 
 `run_id` is a UUID chosen by the agent. `scheduled_at` is the minute the run was due, in Unix seconds. `schedule` is the expression as written in the config. `output` holds the last 64 KiB of stdout and stderr together, as UTF-8 with invalid bytes replaced by U+FFFD. `run_as`, `duration_ms` and `output` are empty or 0 when the command never started. `error` is a short reason for `skipped`, `rejected` and `failed` (e.g. `already running`, `config.vpspilot.json is world-writable`), and empty otherwise.
+
+`ServiceList`
+
+```json
+{
+  "units": [
+    {
+      "name": "nginx.service",
+      "description": "A high performance web server and a reverse proxy server",
+      "load_state": "loaded",
+      "active_state": "active",
+      "sub_state": "running",
+      "since": 1792915200,
+      "restarts": 0,
+      "memory": 12582912,
+      "cpu_percent": 0.4
+    },
+    {
+      "name": "queue-worker.service",
+      "description": "Shop queue worker",
+      "load_state": "loaded",
+      "active_state": "failed",
+      "sub_state": "failed",
+      "since": 1792918800,
+      "restarts": 5,
+      "memory": null,
+      "cpu_percent": null
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Unit name, with `.service` |
+| `description` | The unit's `Description`, cut to 256 characters |
+| `load_state`, `active_state`, `sub_state` | As systemd reports them, e.g. `loaded`, `active`/`inactive`/`failed`/`activating`/`deactivating`, `running`/`exited`/`dead`/`auto-restart` |
+| `since` | Unix seconds when `active_state` last changed (`StateChangeTimestamp`), `null` if unknown. When `active`, now minus `since` is the uptime |
+| `restarts` | Automatic restarts by systemd (`NRestarts`). systemd resets it, for example on `systemctl reset-failed`, so the hub treats a drop as a reset, not as restarts |
+| `memory` | Bytes (`MemoryCurrent`), `null` when the unit isn't running or memory accounting is off |
+| `cpu_percent` | CPU used since the previous snapshot, as a percentage of one core (`CPUUsageNSec` change over elapsed time), so it can pass 100 on several cores. `null` in the first snapshot, when the unit isn't running or when CPU accounting is off |
+
+systemd reports "not available" for `MemoryCurrent` and `CPUUsageNSec` as the largest 64-bit value; the agent sends `null` instead.

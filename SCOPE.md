@@ -18,6 +18,7 @@ Everything a project can do is declared in that project's own `config.vpspilot.j
 | Read logs | Tail the log folders the project declares |
 | Back up | Zip declared folders, the env file and a database dump |
 | Schedule | Cron jobs declared per project, with last run and output |
+| Watch services | State, uptime, restarts, memory and CPU of each server's systemd services, read-only; alert when a starred one fails or keeps restarting. Restarting a service is a declared command |
 
 ## Out of scope
 
