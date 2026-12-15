@@ -1,6 +1,10 @@
 package tcpserver
 
 import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -71,4 +75,78 @@ func TestRestartLog(t *testing.T) {
 	if len(l[k]) != restartsKept {
 		t.Fatalf("kept %d, want %d", len(l[k]), restartsKept)
 	}
+}
+
+func TestStarredServicesAlert(t *testing.T) {
+	h := newTestHub(t)
+	ctx := context.Background()
+	if _, err := h.repo.OperationalDB.Exec(`INSERT INTO nodes (id, name, ip, agent_id) VALUES (1, 'web', '10.0.0.1', 'a')`); err != nil {
+		t.Fatal(err)
+	}
+	// 3 restarts within 10 minutes.
+	if _, err := h.repo.Queries.CreateAlert(ctx, db.CreateAlertParams{
+		NodeID: 1, Metric: MetricService, Duration: 10,
+		Threshold: sql.NullFloat64{Float64: 3, Valid: true}, IsActive: sql.NullInt64{Int64: 1, Valid: true},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	s := NewServices(h.repo)
+	clock := time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC)
+	s.now = func() time.Time { return clock }
+	var sent []string
+	s.notify = func(_ db.GetActiveAlertsByNodeAndMetricRow, m AlertMsg) {
+		if m.NodeName != "web" || m.NodeIp != "10.0.0.1" {
+			t.Errorf("node %q %q", m.NodeName, m.NodeIp)
+		}
+		line := m.Metric + ": " + m.CurrentValue + " / " + m.Threshold
+		if m.Resolved {
+			line = "RECOVERED " + line
+		}
+		sent = append(sent, line)
+	}
+	c := &ConnContext{NodeID: 1}
+	snapshot := func(minutes int, units ...ServiceInfo) []string {
+		t.Helper()
+		clock = clock.Add(time.Duration(minutes) * time.Minute)
+		sent = nil
+		data, _ := json.Marshal(ServiceList{Units: units})
+		s.HandleSnapshot(ctx, c, Msg{Msg: MsgServices, Data: data})
+		return sent
+	}
+	unit := func(name, state, sub string, restarts int64) ServiceInfo {
+		return ServiceInfo{Name: name, ActiveState: state, SubState: sub, Restarts: restarts}
+	}
+	expect := func(got []string, want ...string) {
+		t.Helper()
+		if strings.Join(got, "\n") != strings.Join(want, "\n") {
+			t.Fatalf("sent %q, want %q", got, want)
+		}
+	}
+
+	expect(snapshot(0, unit("api.service", "active", "running", 0), unit("other.service", "active", "running", 0)))
+	h.repo.OperationalDB.Exec(`UPDATE node_services SET starred = 1 WHERE name = 'api.service'`)
+
+	// Unstarred services never alert.
+	expect(snapshot(1, unit("api.service", "active", "running", 0), unit("other.service", "failed", "failed", 9)))
+	expect(snapshot(1, unit("api.service", "failed", "failed", 0)),
+		"Service api.service: failed (failed) / fails")
+	expect(snapshot(1, unit("api.service", "active", "running", 0)),
+		"RECOVERED Service api.service: active (running) / fails")
+	// A second failure within the window isn't repeated; its recovery is.
+	expect(snapshot(1, unit("api.service", "failed", "failed", 0)))
+	expect(snapshot(1, unit("api.service", "active", "running", 0)),
+		"RECOVERED Service api.service: active (running) / fails")
+
+	// Restart loop: 3 restarts within 10 minutes, once per window.
+	expect(snapshot(1, unit("api.service", "active", "running", 2)))
+	expect(snapshot(1, unit("api.service", "active", "running", 3)),
+		"Service api.service: 3 restarts in 10 min / 3 restarts in 10 min")
+	expect(snapshot(1, unit("api.service", "active", "running", 4)))
+	// A drop is a reset (systemctl reset-failed), not restarts.
+	expect(snapshot(1, unit("api.service", "active", "running", 0)))
+
+	// Gone from the snapshot, later back.
+	expect(snapshot(20), "Service api.service: no longer loaded / fails")
+	expect(snapshot(1, unit("api.service", "active", "running", 0)),
+		"RECOVERED Service api.service: active (running) / fails")
 }
