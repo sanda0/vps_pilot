@@ -24,6 +24,9 @@ mod schedule;
 mod sigv4;
 mod slots;
 mod state;
+// Read by the services sampler, added next.
+#[allow(dead_code)]
+mod systemd;
 mod tls;
 
 use std::path::PathBuf;
