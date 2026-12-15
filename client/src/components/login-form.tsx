@@ -9,7 +9,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useState } from "react"
-import api from "@/lib/api"
+import api, { apiErrorMessage } from "@/lib/api"
 import { useNavigate } from "react-router"
 import { useSetAtom } from "jotai"
 import { userAtom } from "@/atoms/user"
@@ -45,14 +45,10 @@ export function LoginForm({
         })
       
         navigate("/")
-      } else if (res.status === 401) {
-        setIsLoading(false)
-        setError("Invalid email or password")
       }
     }).catch((err) => {
-      console.error(err)
       setIsLoading(false)
-      setError("An error occurred")
+      setError(apiErrorMessage(err, "An error occurred"))
     })
   }
 

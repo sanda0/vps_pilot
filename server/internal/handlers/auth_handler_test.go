@@ -1,11 +1,16 @@
 package handlers
 
 import (
+	"database/sql"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/sanda0/vps_pilot/internal/dto"
+	"github.com/sanda0/vps_pilot/internal/services"
+	"golang.org/x/crypto/bcrypt"
 )
 
 func TestLogoutClearsSessionCookie(t *testing.T) {
@@ -53,6 +58,40 @@ func TestLogoutClearsSessionCookie(t *testing.T) {
 			}
 			if !cleared {
 				t.Fatalf("response did not set __tkn__: %v", w.Result().Header.Get("Set-Cookie"))
+			}
+		})
+	}
+}
+
+type failingLoginService struct {
+	services.UserService
+	err error
+}
+
+func (s failingLoginService) Login(dto.UserLoginDto) (*dto.UserLoginResponseDto, error) {
+	return nil, s.err
+}
+
+func TestLoginRejectsInvalidCredentialsUniformly(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for name, serviceError := range map[string]error{
+		"unknown email":  sql.ErrNoRows,
+		"wrong password": bcrypt.ErrMismatchedHashAndPassword,
+	} {
+		t.Run(name, func(t *testing.T) {
+			router := gin.New()
+			router.POST("/auth/login", NewAuthHandler(failingLoginService{err: serviceError}).Login)
+			request := httptest.NewRequest(http.MethodPost, "/auth/login", strings.NewReader(`{"email":"test@example.org","password":"test-password"}`))
+			request.Header.Set("Content-Type", "application/json")
+			response := httptest.NewRecorder()
+			router.ServeHTTP(response, request)
+
+			if response.Code != http.StatusUnauthorized || response.Body.String() != `{"error":"Invalid email or password"}` {
+				t.Fatalf("got status %d with body %s, want uniform unauthorized response", response.Code, response.Body)
+			}
+			cookies := response.Result().Cookies()
+			if len(cookies) != 1 || cookies[0].Name != "__tkn__" || cookies[0].Value != "" || !cookies[0].HttpOnly {
+				t.Fatalf("expected a cleared session cookie, got %v", cookies)
 			}
 		})
 	}

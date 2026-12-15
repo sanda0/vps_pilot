@@ -5,6 +5,7 @@ import (
 	"github.com/sanda0/vps_pilot/internal/dto"
 	"github.com/sanda0/vps_pilot/internal/services"
 	"github.com/sanda0/vps_pilot/internal/utils"
+	"net/http"
 )
 
 type AuthHandler interface {
@@ -48,14 +49,14 @@ func (a *authHandler) Login(c *gin.Context) {
 	userResponse, err := a.userService.Login(form)
 	if err != nil {
 		utils.WriteTokenToCookie(c, "")
-		c.JSON(400, gin.H{"error": err.Error()})
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid email or password"})
 		return
 	}
 
 	token, err := utils.GenerateToken(userResponse.ID, userResponse.SessionVersion)
 	if err != nil {
 		utils.WriteTokenToCookie(c, "")
-		c.JSON(400, gin.H{"error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Unable to sign in"})
 		return
 	}
 
