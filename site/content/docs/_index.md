@@ -31,7 +31,11 @@ cloud account.
 
 - **Monitoring.** CPU (per core), memory, disk and network traffic for each
   server, charted over 5 minutes up to 7 days, and whether its agent is online.
-- **[Alerts](/docs/alerts/).** CPU, memory, disk and network thresholds, sent to Discord, Slack or email.
+- **[Alerts](/docs/alerts/).** CPU, memory, disk and network thresholds, and
+  starred services, sent to the Discord, Slack and email destinations you set
+  once for the hub.
+- **[Services](/docs/services/).** Every systemd service on a server, with its
+  state, uptime, restarts, memory and CPU, read-only.
 - **[Projects](/docs/projects/).** The agent finds every `config.vpspilot.json` on the server and
   the dashboard lists those projects, with per-server scan settings.
 - **[Run commands](/docs/projects/#run-a-command).** Run a command a project
@@ -50,8 +54,7 @@ cloud account.
   without losing its history, or revoke its key.
 
 {{< callout soon >}}
-Service monitoring and an MCP server for Claude Code and Claude Desktop are
-planned.
+An MCP server for Claude Code and Claude Desktop is planned.
 {{< /callout >}}
 
 ## The rule that shapes everything

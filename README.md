@@ -1,7 +1,7 @@
 # VPS Pilot
 
 VPS Pilot is a **server monitoring and management platform** designed for private VPS servers.  
-It provides real-time monitoring, alerting, and project management (run declared commands, read logs, back up, cron jobs) — all from a single dashboard. Agents dial out to the hub, so your servers need no open ports.
+It provides real-time monitoring, systemd service monitoring, alerting, and project management (run declared commands, read logs, back up, cron jobs) — all from a single dashboard. Agents dial out to the hub, so your servers need no open ports.
 
 ---
 
@@ -21,14 +21,21 @@ It provides real-time monitoring, alerting, and project management (run declared
 
 ---
 
+### 🧩 Service Monitoring
+- Every systemd service on each server, read by the agent over D-Bus without root: state, uptime, restarts, memory and CPU
+- Filter by running, failed or starred, and search
+- Star the services that matter and get alerted when one fails, goes away, keeps restarting or recovers
+- Read-only: restarting a service is a command you declare in `config.vpspilot.json`
+
+---
+
 ### 🚨 Smart Alerting
-- Configure alerts based on metric thresholds
-- Multiple notification channels supported:
+- Configure alerts based on metric thresholds, or on starred services
+- Admins set where alerts go once, under **Settings → Notifications**, with a test button:
   - **Discord** ✅
   - **Email** ✅
   - **Slack** ✅
-- Alert conditions on CPU, memory, disk and network
-- Alert history and tracking
+- Alert conditions on CPU, memory, disk, network and services
 
 ---
 
@@ -291,16 +298,17 @@ MAIL_USERNAME=your-email@gmail.com
 MAIL_PASSWORD=your-app-password
 MAIL_FROM_ADDRESS=noreply@example.com
 ```
+Restart the hub, then add the recipient as an Email destination under **Settings → Notifications**.
 
 ### Slack Alerts
 1. Go to your Slack workspace → **Apps → Incoming Webhooks**
 2. Create a new webhook for your desired channel
-3. Copy the webhook URL and paste it in the alert configuration in the dashboard
+3. Copy the webhook URL and add it as a Slack destination under **Settings → Notifications**
 
 ### Discord Alerts
 1. Go to your Discord server settings → **Integrations → Webhooks**
 2. Create a new webhook for your desired channel
-3. Copy the webhook URL and paste it in the alert configuration in the dashboard
+3. Copy the webhook URL and add it as a Discord destination under **Settings → Notifications**
 
 ---
 
@@ -441,7 +449,7 @@ ls server/cmd/app/dist/
 - [x] Docker Compose deployment
 - [x] Multi-user support with roles
 - [x] Hub install script (Nginx or Apache, Let's Encrypt, systemd)
-- [ ] Service monitoring (systemd units, alerts on failure)
+- [x] Service monitoring (systemd units, alerts on failure)
 - [ ] MCP server for Claude Code and Claude Desktop
 - [ ] API documentation (Swagger)
 - [ ] Mobile app
