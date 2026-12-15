@@ -143,3 +143,73 @@ func TestUserRolesMigrationMakesExistingUsersAdmin(t *testing.T) {
 		t.Error("expected the CHECK constraint to reject an unknown role")
 	}
 }
+
+// Destinations already set on alerts become hub-wide destinations, once
+// each. One that only disabled alerts used starts disabled.
+func TestNotificationDestinationsMigrationCopiesAlertTargets(t *testing.T) {
+	sqlDB, err := initSQLiteDB(filepath.Join(t.TempDir(), "operational.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sqlDB.Close()
+
+	if err := createMigrationsTable(sqlDB); err != nil {
+		t.Fatal(err)
+	}
+	migrations, err := loadMigrations(string(OperationalDB), &DefaultMigrationConfig)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range migrations {
+		if m.Version >= "20261216000001" {
+			break
+		}
+		if err := applyMigration(sqlDB, m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mustExec(t, sqlDB, `INSERT INTO alerts (node_id, metric, duration, email, discord_webhook, slack_webhook, is_active) VALUES
+		(1, 'cpu', 5, 'ops@example.com', 'https://discord.example/a', '', 1),
+		(2, 'mem', 5, ' ops@example.com ', NULL, 'https://slack.example/s', 1),
+		(3, 'disk', 5, 'old@example.com', 'https://discord.example/a', NULL, 0)`)
+
+	if err := RunMigrations(sqlDB, string(OperationalDB)); err != nil {
+		t.Fatal(err)
+	}
+
+	rows, err := sqlDB.Query(`SELECT kind, target, enabled FROM notification_destinations ORDER BY kind, target`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	type dest struct {
+		kind, target string
+		enabled      bool
+	}
+	var got []dest
+	for rows.Next() {
+		var d dest
+		if err := rows.Scan(&d.kind, &d.target, &d.enabled); err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, d)
+	}
+	want := []dest{
+		{"discord", "https://discord.example/a", true},
+		{"email", "old@example.com", false},
+		{"email", "ops@example.com", true},
+		{"slack", "https://slack.example/s", true},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("row %d = %v, want %v", i, got[i], want[i])
+		}
+	}
+
+	if _, err := sqlDB.Exec(`INSERT INTO notification_destinations (kind, target) VALUES ('sms', '+1')`); err == nil {
+		t.Error("expected the CHECK constraint to reject an unknown kind")
+	}
+}
