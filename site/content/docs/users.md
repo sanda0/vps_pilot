@@ -11,9 +11,9 @@ otherwise; the dashboard also hides the buttons a role can't use.
 
 | Role | Can |
 | --- | --- |
-| **Viewer** | See everything: nodes and their metrics, alerts, projects, command runs and their output, logs, backups, cron jobs and scan settings. |
-| **Operator** | Also run and cancel commands, start backups, rescan projects, and create, edit, switch on or off and delete alerts. |
-| **Admin** | Also add nodes, rename them, re-enroll them or revoke their keys, change project search settings and paths, remove projects, and manage users. |
+| **Viewer** | See everything except where alerts are sent: nodes, their metrics and services, alerts, projects, command runs and their output, logs, backups, cron jobs and scan settings. |
+| **Operator** | Also run and cancel commands, start backups, rescan projects, star services, and create, edit, switch on or off and delete alerts. |
+| **Admin** | Also add nodes, rename them, re-enroll them or revoke their keys, change project search settings and paths, remove projects, manage users, and choose where alerts are sent. |
 
 {{< callout warning >}}
 Viewers can read every project's logs and command output, which may contain

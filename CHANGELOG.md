@@ -6,8 +6,39 @@ User-facing changes to VPS Pilot. The format follows
 
 ## Unreleased
 
+### Upgrade notes
+- Alerts are now sent to destinations set once for the whole hub, under
+  **Settings → Notifications**, instead of the Email, Discord and Slack
+  fields on each alert. On start, the hub copies every address and webhook
+  your alerts used into that list. A destination only switched-off alerts
+  used starts switched off.
+- From then on **every alert goes to every enabled destination**. If your
+  alerts used different webhooks, for example CPU to one channel and disk to
+  another, each alert now reaches all of them. Review the list after
+  upgrading and switch off or remove what you don't want.
+- If several alerts on a node fire at once, for example two CPU alerts with
+  different thresholds, each one sends its own message to every destination.
+- Services need agent v0.8.0. Older agents keep working; their Services tab
+  says they don't report services.
+
+### Added
+- A **Services** tab on each node lists its systemd services: state, how
+  long they've been up or down, automatic restarts, memory and CPU, with
+  filters and search. The agent reads them over D-Bus, without root, and
+  never starts or stops a service.
+- Operators can star services. A **Starred services** alert sends a message
+  when a starred service fails, is no longer loaded, or restarts a set number
+  of times within a window, and again when it recovers.
+- **Settings → Notifications**, for admins: add email, Discord and Slack
+  destinations, switch them on or off, and send a test message. It warns
+  when email destinations can't send because `MAIL_*` settings are missing.
+  The admin-only API behind it is `/api/v1/notifications`.
+
 ### Changed
 - VPS Pilot is now licensed under the MIT License (it was AGPL-3.0-only).
+- The alert form no longer has Email, Discord and Slack fields, and alert
+  cards no longer show channel icons. The alerts API still accepts `email`,
+  `discord` and `slack`, but ignores them.
 
 ## v0.7.0 - 2026-12-10
 
