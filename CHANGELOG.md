@@ -6,6 +6,8 @@ User-facing changes to VPS Pilot. The format follows
 
 ## Unreleased
 
+## v0.8.0 - 2026-12-15
+
 ### Upgrade notes
 - Alerts are now sent to destinations set once for the whole hub, under
   **Settings → Notifications**, instead of the Email, Discord and Slack
