@@ -47,4 +47,6 @@ everything else, plain SSH.
 
 The same rules are in
 [SCOPE.md](https://github.com/sanda0/vps_pilot/blob/main/SCOPE.md) in the
-repository. Read it before you propose a feature.
+repository. Read it before you propose a feature, and
+[CONTRIBUTING.md](https://github.com/sanda0/vps_pilot/blob/main/CONTRIBUTING.md)
+before you open a pull request.
