@@ -16,6 +16,10 @@ Every five seconds (`--interval`) it sends:
 - network traffic sent and received, in bytes per second, across all
   interfaces except loopback
 
+Every 30 seconds, and soon after one starts, stops or fails, it also sends
+the server's systemd services, for the node's
+[Services](/docs/services/) tab.
+
 When it connects, it also sends the hostname, OS, distribution and version,
 kernel version, CPU count and total memory. The hostname names the node the
 first time it enrolls. While the agent is connected, the dashboard shows the
