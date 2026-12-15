@@ -63,6 +63,14 @@ command, never a command string, so even a compromised hub can't run anything
 the server owner didn't write down. [Security](/docs/security/) has the
 details.
 
+## License
+
+VPS Pilot is free and open source under the
+[MIT License](https://github.com/sanda0/vps_pilot/blob/main/LICENSE). You can
+use it, change it and run it for yourself or your clients, commercially or
+not. To help build it, read
+[CONTRIBUTING.md](https://github.com/sanda0/vps_pilot/blob/main/CONTRIBUTING.md).
+
 ## Where to go next
 
 - [Quick start](/docs/quick-start/): install the hub, log in and connect your

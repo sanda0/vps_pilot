@@ -102,6 +102,14 @@ server owner starts it with `--allow-any-project-path`.
 - Keep `.env` (or `/etc/vps-pilot-hub/hub.env`) private: it holds
   `TOKEN_SECRET` and the SMTP password.
 
+## Report a vulnerability
+
+Please don't open a public issue. Report it privately through
+[GitHub](https://github.com/sanda0/vps_pilot/security/advisories/new) instead.
+You'll hear back within 3 days, and fixes go into the latest release.
+[SECURITY.md](https://github.com/sanda0/vps_pilot/blob/main/SECURITY.md) has
+the details.
+
 ## Known limitations
 
 - `-create-superuser` shows the password as you type it. The install script
