@@ -106,6 +106,7 @@ const (
 	FeatureLogs     = "logs"     // handles log_list and log_open, since v0.4
 	FeatureBackups  = "backups"  // runs backups and handles backup_run, since v0.5
 	FeatureCron     = "cron"     // runs cron jobs and sends cron_result, since v0.6
+	FeatureServices = "services" // sends services snapshots, since v0.8
 )
 
 func (s *SystemInfo) FromBytes(data []byte) error {
@@ -171,6 +172,8 @@ const (
 	MsgBackupResult  = "backup_result"  // agent → hub, Data = BackupResult
 
 	MsgCronResult = "cron_result" // agent → hub, Data = CronResult
+
+	MsgServices = "services" // agent → hub, Data = ServiceList
 )
 
 // CommandRun asks the agent to run a command by name. Never a command string.
@@ -323,4 +326,22 @@ type CronResult struct {
 	Output      string `json:"output"`
 	Truncated   bool   `json:"truncated"`
 	Error       string `json:"error"`
+}
+
+// ServiceList is every loaded systemd service on the node, sent every 30s
+// and when a unit changes state.
+type ServiceList struct {
+	Units []ServiceInfo `json:"units"`
+}
+
+type ServiceInfo struct {
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	LoadState   string   `json:"load_state"`
+	ActiveState string   `json:"active_state"`
+	SubState    string   `json:"sub_state"`
+	Since       *int64   `json:"since"`       // Unix seconds when active_state last changed
+	Restarts    int64    `json:"restarts"`    // systemd's NRestarts
+	Memory      *int64   `json:"memory"`      // bytes
+	CPUPercent  *float64 `json:"cpu_percent"` // of one core, since the previous snapshot
 }
