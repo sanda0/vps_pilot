@@ -164,3 +164,30 @@ func TestAlertSendersTimeOut(t *testing.T) {
 		})
 	}
 }
+
+func TestResolvedAlertsSayRecovered(t *testing.T) {
+	var body string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		body = string(raw)
+	}))
+	defer srv.Close()
+
+	alert := testAlert()
+	for _, resolved := range []bool{false, true} {
+		alert.Resolved = resolved
+		if err := SendDiscordAlert(srv.URL, alert); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(body, "RECOVERED"); got != resolved || strings.Contains(body, "ALERT") == resolved {
+			t.Errorf("Discord resolved=%v: %s", resolved, body)
+		}
+		if err := SendSlackAlert(srv.URL, alert); err != nil {
+			t.Fatal(err)
+		}
+		color := map[bool]string{false: `"color":"danger"`, true: `"color":"good"`}[resolved]
+		if strings.Contains(body, "RECOVERED") != resolved || !strings.Contains(body, color) {
+			t.Errorf("Slack resolved=%v: %s", resolved, body)
+		}
+	}
+}
