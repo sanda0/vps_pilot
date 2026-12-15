@@ -66,6 +66,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.createJoinTokenStmt, err = db.PrepareContext(ctx, createJoinToken); err != nil {
 		return nil, fmt.Errorf("error preparing query CreateJoinToken: %w", err)
 	}
+	if q.createNotificationDestinationStmt, err = db.PrepareContext(ctx, createNotificationDestination); err != nil {
+		return nil, fmt.Errorf("error preparing query CreateNotificationDestination: %w", err)
+	}
 	if q.createUserStmt, err = db.PrepareContext(ctx, createUser); err != nil {
 		return nil, fmt.Errorf("error preparing query CreateUser: %w", err)
 	}
@@ -86,6 +89,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.deleteNodeProjectPathStmt, err = db.PrepareContext(ctx, deleteNodeProjectPath); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteNodeProjectPath: %w", err)
+	}
+	if q.deleteNotificationDestinationStmt, err = db.PrepareContext(ctx, deleteNotificationDestination); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteNotificationDestination: %w", err)
 	}
 	if q.deleteProjectStmt, err = db.PrepareContext(ctx, deleteProject); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteProject: %w", err)
@@ -156,6 +162,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getNodesWithSysInfoStmt, err = db.PrepareContext(ctx, getNodesWithSysInfo); err != nil {
 		return nil, fmt.Errorf("error preparing query GetNodesWithSysInfo: %w", err)
 	}
+	if q.getNotificationDestinationStmt, err = db.PrepareContext(ctx, getNotificationDestination); err != nil {
+		return nil, fmt.Errorf("error preparing query GetNotificationDestination: %w", err)
+	}
 	if q.getProjectStmt, err = db.PrepareContext(ctx, getProject); err != nil {
 		return nil, fmt.Errorf("error preparing query GetProject: %w", err)
 	}
@@ -192,11 +201,17 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listCronRunsByJobStmt, err = db.PrepareContext(ctx, listCronRunsByJob); err != nil {
 		return nil, fmt.Errorf("error preparing query ListCronRunsByJob: %w", err)
 	}
+	if q.listEnabledNotificationDestinationsStmt, err = db.PrepareContext(ctx, listEnabledNotificationDestinations); err != nil {
+		return nil, fmt.Errorf("error preparing query ListEnabledNotificationDestinations: %w", err)
+	}
 	if q.listNodeProjectPathsStmt, err = db.PrepareContext(ctx, listNodeProjectPaths); err != nil {
 		return nil, fmt.Errorf("error preparing query ListNodeProjectPaths: %w", err)
 	}
 	if q.listNodeServicesStmt, err = db.PrepareContext(ctx, listNodeServices); err != nil {
 		return nil, fmt.Errorf("error preparing query ListNodeServices: %w", err)
+	}
+	if q.listNotificationDestinationsStmt, err = db.PrepareContext(ctx, listNotificationDestinations); err != nil {
+		return nil, fmt.Errorf("error preparing query ListNotificationDestinations: %w", err)
 	}
 	if q.listProjectsStmt, err = db.PrepareContext(ctx, listProjects); err != nil {
 		return nil, fmt.Errorf("error preparing query ListProjects: %w", err)
@@ -257,6 +272,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.updateNodeSysInfoStmt, err = db.PrepareContext(ctx, updateNodeSysInfo); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateNodeSysInfo: %w", err)
+	}
+	if q.updateNotificationDestinationStmt, err = db.PrepareContext(ctx, updateNotificationDestination); err != nil {
+		return nil, fmt.Errorf("error preparing query UpdateNotificationDestination: %w", err)
 	}
 	if q.updateUserPasswordStmt, err = db.PrepareContext(ctx, updateUserPassword); err != nil {
 		return nil, fmt.Errorf("error preparing query UpdateUserPassword: %w", err)
@@ -345,6 +363,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing createJoinTokenStmt: %w", cerr)
 		}
 	}
+	if q.createNotificationDestinationStmt != nil {
+		if cerr := q.createNotificationDestinationStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing createNotificationDestinationStmt: %w", cerr)
+		}
+	}
 	if q.createUserStmt != nil {
 		if cerr := q.createUserStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing createUserStmt: %w", cerr)
@@ -378,6 +401,11 @@ func (q *Queries) Close() error {
 	if q.deleteNodeProjectPathStmt != nil {
 		if cerr := q.deleteNodeProjectPathStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteNodeProjectPathStmt: %w", cerr)
+		}
+	}
+	if q.deleteNotificationDestinationStmt != nil {
+		if cerr := q.deleteNotificationDestinationStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteNotificationDestinationStmt: %w", cerr)
 		}
 	}
 	if q.deleteProjectStmt != nil {
@@ -495,6 +523,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing getNodesWithSysInfoStmt: %w", cerr)
 		}
 	}
+	if q.getNotificationDestinationStmt != nil {
+		if cerr := q.getNotificationDestinationStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getNotificationDestinationStmt: %w", cerr)
+		}
+	}
 	if q.getProjectStmt != nil {
 		if cerr := q.getProjectStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing getProjectStmt: %w", cerr)
@@ -555,6 +588,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listCronRunsByJobStmt: %w", cerr)
 		}
 	}
+	if q.listEnabledNotificationDestinationsStmt != nil {
+		if cerr := q.listEnabledNotificationDestinationsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listEnabledNotificationDestinationsStmt: %w", cerr)
+		}
+	}
 	if q.listNodeProjectPathsStmt != nil {
 		if cerr := q.listNodeProjectPathsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listNodeProjectPathsStmt: %w", cerr)
@@ -563,6 +601,11 @@ func (q *Queries) Close() error {
 	if q.listNodeServicesStmt != nil {
 		if cerr := q.listNodeServicesStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listNodeServicesStmt: %w", cerr)
+		}
+	}
+	if q.listNotificationDestinationsStmt != nil {
+		if cerr := q.listNotificationDestinationsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listNotificationDestinationsStmt: %w", cerr)
 		}
 	}
 	if q.listProjectsStmt != nil {
@@ -665,6 +708,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing updateNodeSysInfoStmt: %w", cerr)
 		}
 	}
+	if q.updateNotificationDestinationStmt != nil {
+		if cerr := q.updateNotificationDestinationStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing updateNotificationDestinationStmt: %w", cerr)
+		}
+	}
 	if q.updateUserPasswordStmt != nil {
 		if cerr := q.updateUserPasswordStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing updateUserPasswordStmt: %w", cerr)
@@ -722,177 +770,189 @@ func (q *Queries) queryRow(ctx context.Context, stmt *sql.Stmt, query string, ar
 }
 
 type Queries struct {
-	db                                 DBTX
-	tx                                 *sql.Tx
-	activateAlertStmt                  *sql.Stmt
-	addCommandRunOutputStmt            *sql.Stmt
-	addNodeDiskInfoStmt                *sql.Stmt
-	addNodeProjectPathStmt             *sql.Stmt
-	addNodeSysInfoStmt                 *sql.Stmt
-	clearNodeKeyStmt                   *sql.Stmt
-	consumeJoinTokenStmt               *sql.Stmt
-	countProjectsStmt                  *sql.Stmt
-	countProjectsByNodeStmt            *sql.Stmt
-	createAlertStmt                    *sql.Stmt
-	createBackupRunStmt                *sql.Stmt
-	createCommandRunStmt               *sql.Stmt
-	createEnrolledNodeStmt             *sql.Stmt
-	createJoinTokenStmt                *sql.Stmt
-	createUserStmt                     *sql.Stmt
-	deactivateAlertStmt                *sql.Stmt
-	deleteAlertStmt                    *sql.Stmt
-	deleteExpiredJoinTokensStmt        *sql.Stmt
-	deleteMissingNodeServicesStmt      *sql.Stmt
-	deleteNodeStmt                     *sql.Stmt
-	deleteNodeProjectPathStmt          *sql.Stmt
-	deleteProjectStmt                  *sql.Stmt
-	deleteProjectsByNodeStmt           *sql.Stmt
-	deleteUserStmt                     *sql.Stmt
-	findUserByEmailStmt                *sql.Stmt
-	findUserByIdStmt                   *sql.Stmt
-	finishBackupRunStmt                *sql.Stmt
-	finishCommandRunStmt               *sql.Stmt
-	getActiveAlertsByNodeAndMetricStmt *sql.Stmt
-	getAlertStmt                       *sql.Stmt
-	getAlertsStmt                      *sql.Stmt
-	getBackupRunStmt                   *sql.Stmt
-	getCommandRunStmt                  *sql.Stmt
-	getDiskStatsStmt                   *sql.Stmt
-	getNetStatsStmt                    *sql.Stmt
-	getNodeStmt                        *sql.Stmt
-	getNodeByAgentIDStmt               *sql.Stmt
-	getNodeDiskInfoByNodeIDStmt        *sql.Stmt
-	getNodeLastSeenStmt                *sql.Stmt
-	getNodeProjectScanStmt             *sql.Stmt
-	getNodeSysInfoByNodeIDStmt         *sql.Stmt
-	getNodeWithSysInfoStmt             *sql.Stmt
-	getNodesStmt                       *sql.Stmt
-	getNodesWithSysInfoStmt            *sql.Stmt
-	getProjectStmt                     *sql.Stmt
-	getProjectWithNodeStmt             *sql.Stmt
-	getSystemStatsStmt                 *sql.Stmt
-	insertCronRunStmt                  *sql.Stmt
-	insertDiskStatStmt                 *sql.Stmt
-	insertNetStatsStmt                 *sql.Stmt
-	insertSystemStatsStmt              *sql.Stmt
-	listBackupRunsByProjectStmt        *sql.Stmt
-	listCommandRunOutputStmt           *sql.Stmt
-	listCommandRunsByNodeStmt          *sql.Stmt
-	listCommandRunsByProjectStmt       *sql.Stmt
-	listCronRunsByJobStmt              *sql.Stmt
-	listNodeProjectPathsStmt           *sql.Stmt
-	listNodeServicesStmt               *sql.Stmt
-	listProjectsStmt                   *sql.Stmt
-	listProjectsByNodeStmt             *sql.Stmt
-	listProjectsWithNodesStmt          *sql.Stmt
-	listUsersStmt                      *sql.Stmt
-	markAllRunningCommandRunsLostStmt  *sql.Stmt
-	markNodeServicesMissingStmt        *sql.Stmt
-	markStaleBackupRunsLostStmt        *sql.Stmt
-	pruneCronRunsStmt                  *sql.Stmt
-	recordNodeProjectScanStmt          *sql.Stmt
-	setJoinTokenUsedByStmt             *sql.Stmt
-	setNodeCredentialsStmt             *sql.Stmt
-	setNodeServiceStarredStmt          *sql.Stmt
-	startBackupRunStmt                 *sql.Stmt
-	touchNodeStmt                      *sql.Stmt
-	updateAlertStmt                    *sql.Stmt
-	updateNodeStmt                     *sql.Stmt
-	updateNodeDiskInfoStmt             *sql.Stmt
-	updateNodeNameStmt                 *sql.Stmt
-	updateNodeProjectScanSettingsStmt  *sql.Stmt
-	updateNodeSysInfoStmt              *sql.Stmt
-	updateUserPasswordStmt             *sql.Stmt
-	updateUserRoleStmt                 *sql.Stmt
-	upsertNodeServiceStmt              *sql.Stmt
-	upsertProjectStmt                  *sql.Stmt
+	db                                      DBTX
+	tx                                      *sql.Tx
+	activateAlertStmt                       *sql.Stmt
+	addCommandRunOutputStmt                 *sql.Stmt
+	addNodeDiskInfoStmt                     *sql.Stmt
+	addNodeProjectPathStmt                  *sql.Stmt
+	addNodeSysInfoStmt                      *sql.Stmt
+	clearNodeKeyStmt                        *sql.Stmt
+	consumeJoinTokenStmt                    *sql.Stmt
+	countProjectsStmt                       *sql.Stmt
+	countProjectsByNodeStmt                 *sql.Stmt
+	createAlertStmt                         *sql.Stmt
+	createBackupRunStmt                     *sql.Stmt
+	createCommandRunStmt                    *sql.Stmt
+	createEnrolledNodeStmt                  *sql.Stmt
+	createJoinTokenStmt                     *sql.Stmt
+	createNotificationDestinationStmt       *sql.Stmt
+	createUserStmt                          *sql.Stmt
+	deactivateAlertStmt                     *sql.Stmt
+	deleteAlertStmt                         *sql.Stmt
+	deleteExpiredJoinTokensStmt             *sql.Stmt
+	deleteMissingNodeServicesStmt           *sql.Stmt
+	deleteNodeStmt                          *sql.Stmt
+	deleteNodeProjectPathStmt               *sql.Stmt
+	deleteNotificationDestinationStmt       *sql.Stmt
+	deleteProjectStmt                       *sql.Stmt
+	deleteProjectsByNodeStmt                *sql.Stmt
+	deleteUserStmt                          *sql.Stmt
+	findUserByEmailStmt                     *sql.Stmt
+	findUserByIdStmt                        *sql.Stmt
+	finishBackupRunStmt                     *sql.Stmt
+	finishCommandRunStmt                    *sql.Stmt
+	getActiveAlertsByNodeAndMetricStmt      *sql.Stmt
+	getAlertStmt                            *sql.Stmt
+	getAlertsStmt                           *sql.Stmt
+	getBackupRunStmt                        *sql.Stmt
+	getCommandRunStmt                       *sql.Stmt
+	getDiskStatsStmt                        *sql.Stmt
+	getNetStatsStmt                         *sql.Stmt
+	getNodeStmt                             *sql.Stmt
+	getNodeByAgentIDStmt                    *sql.Stmt
+	getNodeDiskInfoByNodeIDStmt             *sql.Stmt
+	getNodeLastSeenStmt                     *sql.Stmt
+	getNodeProjectScanStmt                  *sql.Stmt
+	getNodeSysInfoByNodeIDStmt              *sql.Stmt
+	getNodeWithSysInfoStmt                  *sql.Stmt
+	getNodesStmt                            *sql.Stmt
+	getNodesWithSysInfoStmt                 *sql.Stmt
+	getNotificationDestinationStmt          *sql.Stmt
+	getProjectStmt                          *sql.Stmt
+	getProjectWithNodeStmt                  *sql.Stmt
+	getSystemStatsStmt                      *sql.Stmt
+	insertCronRunStmt                       *sql.Stmt
+	insertDiskStatStmt                      *sql.Stmt
+	insertNetStatsStmt                      *sql.Stmt
+	insertSystemStatsStmt                   *sql.Stmt
+	listBackupRunsByProjectStmt             *sql.Stmt
+	listCommandRunOutputStmt                *sql.Stmt
+	listCommandRunsByNodeStmt               *sql.Stmt
+	listCommandRunsByProjectStmt            *sql.Stmt
+	listCronRunsByJobStmt                   *sql.Stmt
+	listEnabledNotificationDestinationsStmt *sql.Stmt
+	listNodeProjectPathsStmt                *sql.Stmt
+	listNodeServicesStmt                    *sql.Stmt
+	listNotificationDestinationsStmt        *sql.Stmt
+	listProjectsStmt                        *sql.Stmt
+	listProjectsByNodeStmt                  *sql.Stmt
+	listProjectsWithNodesStmt               *sql.Stmt
+	listUsersStmt                           *sql.Stmt
+	markAllRunningCommandRunsLostStmt       *sql.Stmt
+	markNodeServicesMissingStmt             *sql.Stmt
+	markStaleBackupRunsLostStmt             *sql.Stmt
+	pruneCronRunsStmt                       *sql.Stmt
+	recordNodeProjectScanStmt               *sql.Stmt
+	setJoinTokenUsedByStmt                  *sql.Stmt
+	setNodeCredentialsStmt                  *sql.Stmt
+	setNodeServiceStarredStmt               *sql.Stmt
+	startBackupRunStmt                      *sql.Stmt
+	touchNodeStmt                           *sql.Stmt
+	updateAlertStmt                         *sql.Stmt
+	updateNodeStmt                          *sql.Stmt
+	updateNodeDiskInfoStmt                  *sql.Stmt
+	updateNodeNameStmt                      *sql.Stmt
+	updateNodeProjectScanSettingsStmt       *sql.Stmt
+	updateNodeSysInfoStmt                   *sql.Stmt
+	updateNotificationDestinationStmt       *sql.Stmt
+	updateUserPasswordStmt                  *sql.Stmt
+	updateUserRoleStmt                      *sql.Stmt
+	upsertNodeServiceStmt                   *sql.Stmt
+	upsertProjectStmt                       *sql.Stmt
 }
 
 func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 	return &Queries{
-		db:                                 tx,
-		tx:                                 tx,
-		activateAlertStmt:                  q.activateAlertStmt,
-		addCommandRunOutputStmt:            q.addCommandRunOutputStmt,
-		addNodeDiskInfoStmt:                q.addNodeDiskInfoStmt,
-		addNodeProjectPathStmt:             q.addNodeProjectPathStmt,
-		addNodeSysInfoStmt:                 q.addNodeSysInfoStmt,
-		clearNodeKeyStmt:                   q.clearNodeKeyStmt,
-		consumeJoinTokenStmt:               q.consumeJoinTokenStmt,
-		countProjectsStmt:                  q.countProjectsStmt,
-		countProjectsByNodeStmt:            q.countProjectsByNodeStmt,
-		createAlertStmt:                    q.createAlertStmt,
-		createBackupRunStmt:                q.createBackupRunStmt,
-		createCommandRunStmt:               q.createCommandRunStmt,
-		createEnrolledNodeStmt:             q.createEnrolledNodeStmt,
-		createJoinTokenStmt:                q.createJoinTokenStmt,
-		createUserStmt:                     q.createUserStmt,
-		deactivateAlertStmt:                q.deactivateAlertStmt,
-		deleteAlertStmt:                    q.deleteAlertStmt,
-		deleteExpiredJoinTokensStmt:        q.deleteExpiredJoinTokensStmt,
-		deleteMissingNodeServicesStmt:      q.deleteMissingNodeServicesStmt,
-		deleteNodeStmt:                     q.deleteNodeStmt,
-		deleteNodeProjectPathStmt:          q.deleteNodeProjectPathStmt,
-		deleteProjectStmt:                  q.deleteProjectStmt,
-		deleteProjectsByNodeStmt:           q.deleteProjectsByNodeStmt,
-		deleteUserStmt:                     q.deleteUserStmt,
-		findUserByEmailStmt:                q.findUserByEmailStmt,
-		findUserByIdStmt:                   q.findUserByIdStmt,
-		finishBackupRunStmt:                q.finishBackupRunStmt,
-		finishCommandRunStmt:               q.finishCommandRunStmt,
-		getActiveAlertsByNodeAndMetricStmt: q.getActiveAlertsByNodeAndMetricStmt,
-		getAlertStmt:                       q.getAlertStmt,
-		getAlertsStmt:                      q.getAlertsStmt,
-		getBackupRunStmt:                   q.getBackupRunStmt,
-		getCommandRunStmt:                  q.getCommandRunStmt,
-		getDiskStatsStmt:                   q.getDiskStatsStmt,
-		getNetStatsStmt:                    q.getNetStatsStmt,
-		getNodeStmt:                        q.getNodeStmt,
-		getNodeByAgentIDStmt:               q.getNodeByAgentIDStmt,
-		getNodeDiskInfoByNodeIDStmt:        q.getNodeDiskInfoByNodeIDStmt,
-		getNodeLastSeenStmt:                q.getNodeLastSeenStmt,
-		getNodeProjectScanStmt:             q.getNodeProjectScanStmt,
-		getNodeSysInfoByNodeIDStmt:         q.getNodeSysInfoByNodeIDStmt,
-		getNodeWithSysInfoStmt:             q.getNodeWithSysInfoStmt,
-		getNodesStmt:                       q.getNodesStmt,
-		getNodesWithSysInfoStmt:            q.getNodesWithSysInfoStmt,
-		getProjectStmt:                     q.getProjectStmt,
-		getProjectWithNodeStmt:             q.getProjectWithNodeStmt,
-		getSystemStatsStmt:                 q.getSystemStatsStmt,
-		insertCronRunStmt:                  q.insertCronRunStmt,
-		insertDiskStatStmt:                 q.insertDiskStatStmt,
-		insertNetStatsStmt:                 q.insertNetStatsStmt,
-		insertSystemStatsStmt:              q.insertSystemStatsStmt,
-		listBackupRunsByProjectStmt:        q.listBackupRunsByProjectStmt,
-		listCommandRunOutputStmt:           q.listCommandRunOutputStmt,
-		listCommandRunsByNodeStmt:          q.listCommandRunsByNodeStmt,
-		listCommandRunsByProjectStmt:       q.listCommandRunsByProjectStmt,
-		listCronRunsByJobStmt:              q.listCronRunsByJobStmt,
-		listNodeProjectPathsStmt:           q.listNodeProjectPathsStmt,
-		listNodeServicesStmt:               q.listNodeServicesStmt,
-		listProjectsStmt:                   q.listProjectsStmt,
-		listProjectsByNodeStmt:             q.listProjectsByNodeStmt,
-		listProjectsWithNodesStmt:          q.listProjectsWithNodesStmt,
-		listUsersStmt:                      q.listUsersStmt,
-		markAllRunningCommandRunsLostStmt:  q.markAllRunningCommandRunsLostStmt,
-		markNodeServicesMissingStmt:        q.markNodeServicesMissingStmt,
-		markStaleBackupRunsLostStmt:        q.markStaleBackupRunsLostStmt,
-		pruneCronRunsStmt:                  q.pruneCronRunsStmt,
-		recordNodeProjectScanStmt:          q.recordNodeProjectScanStmt,
-		setJoinTokenUsedByStmt:             q.setJoinTokenUsedByStmt,
-		setNodeCredentialsStmt:             q.setNodeCredentialsStmt,
-		setNodeServiceStarredStmt:          q.setNodeServiceStarredStmt,
-		startBackupRunStmt:                 q.startBackupRunStmt,
-		touchNodeStmt:                      q.touchNodeStmt,
-		updateAlertStmt:                    q.updateAlertStmt,
-		updateNodeStmt:                     q.updateNodeStmt,
-		updateNodeDiskInfoStmt:             q.updateNodeDiskInfoStmt,
-		updateNodeNameStmt:                 q.updateNodeNameStmt,
-		updateNodeProjectScanSettingsStmt:  q.updateNodeProjectScanSettingsStmt,
-		updateNodeSysInfoStmt:              q.updateNodeSysInfoStmt,
-		updateUserPasswordStmt:             q.updateUserPasswordStmt,
-		updateUserRoleStmt:                 q.updateUserRoleStmt,
-		upsertNodeServiceStmt:              q.upsertNodeServiceStmt,
-		upsertProjectStmt:                  q.upsertProjectStmt,
+		db:                                      tx,
+		tx:                                      tx,
+		activateAlertStmt:                       q.activateAlertStmt,
+		addCommandRunOutputStmt:                 q.addCommandRunOutputStmt,
+		addNodeDiskInfoStmt:                     q.addNodeDiskInfoStmt,
+		addNodeProjectPathStmt:                  q.addNodeProjectPathStmt,
+		addNodeSysInfoStmt:                      q.addNodeSysInfoStmt,
+		clearNodeKeyStmt:                        q.clearNodeKeyStmt,
+		consumeJoinTokenStmt:                    q.consumeJoinTokenStmt,
+		countProjectsStmt:                       q.countProjectsStmt,
+		countProjectsByNodeStmt:                 q.countProjectsByNodeStmt,
+		createAlertStmt:                         q.createAlertStmt,
+		createBackupRunStmt:                     q.createBackupRunStmt,
+		createCommandRunStmt:                    q.createCommandRunStmt,
+		createEnrolledNodeStmt:                  q.createEnrolledNodeStmt,
+		createJoinTokenStmt:                     q.createJoinTokenStmt,
+		createNotificationDestinationStmt:       q.createNotificationDestinationStmt,
+		createUserStmt:                          q.createUserStmt,
+		deactivateAlertStmt:                     q.deactivateAlertStmt,
+		deleteAlertStmt:                         q.deleteAlertStmt,
+		deleteExpiredJoinTokensStmt:             q.deleteExpiredJoinTokensStmt,
+		deleteMissingNodeServicesStmt:           q.deleteMissingNodeServicesStmt,
+		deleteNodeStmt:                          q.deleteNodeStmt,
+		deleteNodeProjectPathStmt:               q.deleteNodeProjectPathStmt,
+		deleteNotificationDestinationStmt:       q.deleteNotificationDestinationStmt,
+		deleteProjectStmt:                       q.deleteProjectStmt,
+		deleteProjectsByNodeStmt:                q.deleteProjectsByNodeStmt,
+		deleteUserStmt:                          q.deleteUserStmt,
+		findUserByEmailStmt:                     q.findUserByEmailStmt,
+		findUserByIdStmt:                        q.findUserByIdStmt,
+		finishBackupRunStmt:                     q.finishBackupRunStmt,
+		finishCommandRunStmt:                    q.finishCommandRunStmt,
+		getActiveAlertsByNodeAndMetricStmt:      q.getActiveAlertsByNodeAndMetricStmt,
+		getAlertStmt:                            q.getAlertStmt,
+		getAlertsStmt:                           q.getAlertsStmt,
+		getBackupRunStmt:                        q.getBackupRunStmt,
+		getCommandRunStmt:                       q.getCommandRunStmt,
+		getDiskStatsStmt:                        q.getDiskStatsStmt,
+		getNetStatsStmt:                         q.getNetStatsStmt,
+		getNodeStmt:                             q.getNodeStmt,
+		getNodeByAgentIDStmt:                    q.getNodeByAgentIDStmt,
+		getNodeDiskInfoByNodeIDStmt:             q.getNodeDiskInfoByNodeIDStmt,
+		getNodeLastSeenStmt:                     q.getNodeLastSeenStmt,
+		getNodeProjectScanStmt:                  q.getNodeProjectScanStmt,
+		getNodeSysInfoByNodeIDStmt:              q.getNodeSysInfoByNodeIDStmt,
+		getNodeWithSysInfoStmt:                  q.getNodeWithSysInfoStmt,
+		getNodesStmt:                            q.getNodesStmt,
+		getNodesWithSysInfoStmt:                 q.getNodesWithSysInfoStmt,
+		getNotificationDestinationStmt:          q.getNotificationDestinationStmt,
+		getProjectStmt:                          q.getProjectStmt,
+		getProjectWithNodeStmt:                  q.getProjectWithNodeStmt,
+		getSystemStatsStmt:                      q.getSystemStatsStmt,
+		insertCronRunStmt:                       q.insertCronRunStmt,
+		insertDiskStatStmt:                      q.insertDiskStatStmt,
+		insertNetStatsStmt:                      q.insertNetStatsStmt,
+		insertSystemStatsStmt:                   q.insertSystemStatsStmt,
+		listBackupRunsByProjectStmt:             q.listBackupRunsByProjectStmt,
+		listCommandRunOutputStmt:                q.listCommandRunOutputStmt,
+		listCommandRunsByNodeStmt:               q.listCommandRunsByNodeStmt,
+		listCommandRunsByProjectStmt:            q.listCommandRunsByProjectStmt,
+		listCronRunsByJobStmt:                   q.listCronRunsByJobStmt,
+		listEnabledNotificationDestinationsStmt: q.listEnabledNotificationDestinationsStmt,
+		listNodeProjectPathsStmt:                q.listNodeProjectPathsStmt,
+		listNodeServicesStmt:                    q.listNodeServicesStmt,
+		listNotificationDestinationsStmt:        q.listNotificationDestinationsStmt,
+		listProjectsStmt:                        q.listProjectsStmt,
+		listProjectsByNodeStmt:                  q.listProjectsByNodeStmt,
+		listProjectsWithNodesStmt:               q.listProjectsWithNodesStmt,
+		listUsersStmt:                           q.listUsersStmt,
+		markAllRunningCommandRunsLostStmt:       q.markAllRunningCommandRunsLostStmt,
+		markNodeServicesMissingStmt:             q.markNodeServicesMissingStmt,
+		markStaleBackupRunsLostStmt:             q.markStaleBackupRunsLostStmt,
+		pruneCronRunsStmt:                       q.pruneCronRunsStmt,
+		recordNodeProjectScanStmt:               q.recordNodeProjectScanStmt,
+		setJoinTokenUsedByStmt:                  q.setJoinTokenUsedByStmt,
+		setNodeCredentialsStmt:                  q.setNodeCredentialsStmt,
+		setNodeServiceStarredStmt:               q.setNodeServiceStarredStmt,
+		startBackupRunStmt:                      q.startBackupRunStmt,
+		touchNodeStmt:                           q.touchNodeStmt,
+		updateAlertStmt:                         q.updateAlertStmt,
+		updateNodeStmt:                          q.updateNodeStmt,
+		updateNodeDiskInfoStmt:                  q.updateNodeDiskInfoStmt,
+		updateNodeNameStmt:                      q.updateNodeNameStmt,
+		updateNodeProjectScanSettingsStmt:       q.updateNodeProjectScanSettingsStmt,
+		updateNodeSysInfoStmt:                   q.updateNodeSysInfoStmt,
+		updateNotificationDestinationStmt:       q.updateNotificationDestinationStmt,
+		updateUserPasswordStmt:                  q.updateUserPasswordStmt,
+		updateUserRoleStmt:                      q.updateUserRoleStmt,
+		upsertNodeServiceStmt:                   q.upsertNodeServiceStmt,
+		upsertProjectStmt:                       q.upsertProjectStmt,
 	}
 }
