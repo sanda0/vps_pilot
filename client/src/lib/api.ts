@@ -207,6 +207,11 @@ export const servicesApi = {
     const response = await api.get<NodeServices>(`/nodes/${nodeId}/services`);
     return { ...response.data, data: response.data.data ?? [] };
   },
+
+  // Starred services raise the node's "Starred services" alerts. Operator.
+  star: async (nodeId: number, name: string, starred: boolean) => {
+    await api.put(`/nodes/${nodeId}/services/${encodeURIComponent(name)}/star`, { starred });
+  },
 };
 
 // Dashboard users. Admin only: the hub answers 403 to other roles.

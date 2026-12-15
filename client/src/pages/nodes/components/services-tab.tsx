@@ -5,6 +5,8 @@ import { Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useCan } from "@/hooks/use-role";
+import { useToast } from "@/hooks/use-toast";
 import { apiErrorMessage, servicesApi } from "@/lib/api";
 import { cn, formatBytes } from "@/lib/utils";
 import { NodeService, NodeServices } from "@/types/service";
@@ -52,6 +54,22 @@ function Since({ service }: { service: NodeService }) {
   return <>{d} ago</>;
 }
 
+function StarButton({ service, onToggle }: { service: NodeService; onToggle: () => void }) {
+  const label = service.starred ? `Unstar ${service.name}` : `Star ${service.name}`;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      title={service.starred ? "Starred: alerts when it fails or keeps restarting" : "Star to get alerts"}
+      aria-label={label}
+      aria-pressed={service.starred}
+      className="text-muted-foreground hover:text-foreground"
+    >
+      <Star className={cn("h-4 w-4", service.starred && "fill-current text-foreground")} />
+    </button>
+  );
+}
+
 function Notice({ services }: { services: NodeServices }) {
   if (services.supported === false) {
     return (
@@ -79,6 +97,8 @@ export default function ServicesTab() {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
+  const canStar = useCan("operator");
+  const { toast } = useToast();
 
   const load = useCallback(async () => {
     try {
@@ -94,6 +114,25 @@ export default function ServicesTab() {
     const timer = setInterval(load, POLL_MS);
     return () => clearInterval(timer);
   }, [load]);
+
+  const toggleStar = async (service: NodeService) => {
+    const starred = !service.starred;
+    const update = (value: boolean) =>
+      setServices((prev) =>
+        prev && { ...prev, data: prev.data.map((s) => (s.name === service.name ? { ...s, starred: value } : s)) },
+      );
+    update(starred);
+    try {
+      await servicesApi.star(Number(id), service.name, starred);
+    } catch (err) {
+      update(!starred);
+      toast({
+        title: "Couldn't change the star",
+        description: apiErrorMessage(err, "Try again"),
+        variant: "destructive",
+      });
+    }
+  };
 
   const shown = useMemo(
     () =>
@@ -149,7 +188,11 @@ export default function ServicesTab() {
               {shown.map((s) => (
                 <tr key={s.name} className={cn(isFailed(s) && "bg-destructive/5")}>
                   <td className="px-3 py-2">
-                    {s.starred && <Star className="h-4 w-4 fill-current" aria-label="Starred" />}
+                    {canStar ? (
+                      <StarButton service={s} onToggle={() => toggleStar(s)} />
+                    ) : (
+                      s.starred && <Star className="h-4 w-4 fill-current" aria-label="Starred" />
+                    )}
                   </td>
                   <td className="px-3 py-2">
                     <div className="font-medium">{s.name}</div>
