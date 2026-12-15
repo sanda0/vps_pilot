@@ -117,7 +117,7 @@ func main() {
 		AgentPort:   *agentPort,
 		Version:     Version,
 		Agents:      agents,
-	}, agents, runs, logs, backups)
+	}, agents, runs, logs, backups, agents)
 
 }
 
