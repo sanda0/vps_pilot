@@ -190,4 +190,4 @@ machine you look after, instead of a port on every machine you run.
 The [quick start](/docs/quick-start/) gets a hub up and a server connected in
 a few minutes. The [protocol](/docs/protocol/) is documented message by
 message, if you'd rather read the wire format first. The code is on
-[GitHub](https://github.com/sanda0/vps_pilot) under the AGPL.
+[GitHub](https://github.com/sanda0/vps_pilot) under the MIT license.
