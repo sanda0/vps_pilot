@@ -58,6 +58,10 @@ type Services struct {
 	Nodes    services.NodeService
 	Alerts   services.AlertService
 	Services services.ServiceService
+	Projects services.ProjectService
+	Runs     services.CommandRunService
+	Backups  services.BackupService
+	Cron     services.CronService
 }
 
 // New returns the server with all its tools.
@@ -67,6 +71,10 @@ func New(version string, tokens services.ApiTokenService, audit services.McpAudi
 	addMetricsTool(s, svc.Nodes)
 	addAlertsTool(s, svc.Nodes, svc.Alerts)
 	addServicesTool(s, svc.Services)
+	addProjectTools(s, svc.Nodes, svc.Projects, svc.Cron)
+	addCommandRunTools(s, svc.Runs)
+	addBackupsTool(s, svc.Backups)
+	addCronRunsTool(s, svc.Cron)
 	return s
 }
 
