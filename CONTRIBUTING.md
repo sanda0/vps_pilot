@@ -25,7 +25,7 @@ To report a security problem, don't open an issue: follow
 | `server/` | The hub: Go, SQLite, serves the API and embedded UI |
 | `client/` | The dashboard: React + TypeScript                  |
 | `agent/`  | The agent that runs on each server: Rust           |
-| `docs/`   | The hub ↔ agent [protocol](docs/PROTOCOL.md) and build notes |
+| `docs/`   | The hub ↔ agent [protocol](docs/PROTOCOL.md), the [MCP server](docs/MCP.md) and build notes |
 | `site/`   | The website and docs at vpspilot.dev (Hugo)        |
 
 ## Running it locally
