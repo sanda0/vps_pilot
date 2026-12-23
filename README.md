@@ -176,13 +176,7 @@ cd server
 cp .env.example .env
 ```
 
-Then open `.env` and set at least `TOKEN_SECRET`:
-
-```sh
-openssl rand -hex 32   # paste the output as TOKEN_SECRET
-```
-
-The other settings (`DB_PATH`, `TOKEN_LIFESPAN`, `COOKIE_SECURE`, `TCP_SERVER_PORT`, SMTP for email alerts) are explained in [`server/.env.example`](server/.env.example).
+The defaults work as they are. The settings (`TOKEN_SECRET`, `DB_PATH`, `TOKEN_LIFESPAN`, `COOKIE_SECURE`, `TCP_SERVER_PORT`, SMTP for email alerts) are explained in [`server/.env.example`](server/.env.example).
 
 ---
 
@@ -273,7 +267,7 @@ All flags are passed directly to the `vps_pilot` binary:
 From the repo root (`make help` lists every task):
 
 ```sh
-cp server/.env.example server/.env   # then set TOKEN_SECRET
+cp server/.env.example server/.env
 make install migrate superuser       # one-time setup
 make dev                             # hub on :8080 (hot reload with air) + dashboard on http://localhost:5173
 make agent VPS_PILOT_TOKEN=vpsp1...  # run a local agent; later runs are just `make agent`
@@ -384,7 +378,7 @@ moving an existing hub.
 
 ## 🔐 Security Notes
 
-- Use a strong random `TOKEN_SECRET` (`openssl rand -hex 32`)
+- If you set your own `TOKEN_SECRET`, make it long and random (`openssl rand -hex 32`); if not, the hub generates one in `data/`
 - Keep the `data/` directory in a secure, backed-up location
 - Use HTTPS in production (put a reverse proxy like nginx or Caddy in front)
 - Agents authenticate with a per-node key issued at enrollment; join tokens are single-use and expire after 1 hour

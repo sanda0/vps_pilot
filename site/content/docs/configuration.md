@@ -29,7 +29,7 @@ variables always win over values in the file.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `TOKEN_SECRET` | built-in, insecure | Signs login sessions (JWT). Set a long random value: `openssl rand -hex 32`. |
+| `TOKEN_SECRET` | generated | Signs login sessions (JWT). Unset: a random one, created on first start and kept in `$DB_PATH/token-secret`. To set your own: `openssl rand -hex 32`. |
 | `TOKEN_LIFESPAN` | `60` | Session lifetime in minutes. The example file sets `10080` (7 days). |
 | `COOKIE_SECURE` | automatic | The session cookie's `Secure` flag. Unset: on when the request came over HTTPS, directly or through a proxy that sets `X-Forwarded-Proto`. Set `true` or `false` to force it. |
 | `HUB_HOST` | all interfaces | Address the dashboard and API listen on. Set `127.0.0.1` when a reverse proxy on the same machine serves them. The `-host` flag overrides it. |
@@ -41,12 +41,6 @@ variables always win over values in the file.
 | `MAIL_USERNAME` | none | SMTP user. |
 | `MAIL_PASSWORD` | none | SMTP password. |
 | `MAIL_FROM_ADDRESS` | none | Sender address, for example `noreply@example.com`. |
-
-{{< callout warning >}}
-If `TOKEN_SECRET` is empty, anyone who reads the source code can forge a
-login. The hub logs a warning when that happens. Set it before you expose the
-dashboard.
-{{< /callout >}}
 
 Email alerts need all five `MAIL_` settings. If one is missing, the hub skips
 email and logs why. See [Alerts](/docs/alerts/#email).
@@ -83,6 +77,7 @@ Everything the hub keeps lives in `DB_PATH`:
 | `operational.db` | Users and their roles, nodes, join tokens, alerts, projects, scan settings, and the history of command runs, backups and cron jobs. |
 | `timeseries.db` | CPU, memory, disk and network history. |
 | `tls/agent-hub.crt`, `tls/agent-hub.key` | The agent channel certificate, created on first start. |
+| `token-secret` | Signs login sessions when `TOKEN_SECRET` is unset. Deleting it signs everyone out. |
 
 Back up the whole directory. Losing `tls/` changes the certificate
 fingerprint, and then every agent refuses to connect until you re-enroll it.

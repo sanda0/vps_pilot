@@ -59,7 +59,8 @@ DB_PATH=./data
 
 # JWT authentication
 TOKEN_LIFESPAN=60
-TOKEN_SECRET=change-me-to-a-random-string-32-chars-min
+# Empty: the hub generates one and keeps it in DB_PATH
+TOKEN_SECRET=
 
 # Port the agent TCP server listens on
 TCP_SERVER_PORT=55001
@@ -72,7 +73,7 @@ MAIL_PASSWORD=your-app-password
 MAIL_FROM_ADDRESS=noreply@example.com
 ```
 
-> **Important:** `TOKEN_SECRET` must be at least 32 characters long.
+> **Note:** to set your own `TOKEN_SECRET`, use a long random value: `openssl rand -hex 32`.
 
 ---
 
