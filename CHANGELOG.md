@@ -12,6 +12,10 @@ User-facing changes to VPS Pilot. The format follows
   used to be ignored without a word. The project keeps working, and the hub
   doesn't need an upgrade for this.
 
+### Removed
+- The hub's `-create-makefile` flag, which wrote a makefile for working on the
+  hub's code. Use the repository's own `Makefile`.
+
 ## v0.9.1 - 2026-12-23
 
 A security fix for hubs that run without their own `TOKEN_SECRET`, in every

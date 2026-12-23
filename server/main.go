@@ -33,7 +33,6 @@ func main() {
 	port := flag.String("port", envOr("HUB_PORT", "8080"), "dashboard and API port")
 	host := flag.String("host", os.Getenv("HUB_HOST"), "dashboard and API address; empty for all interfaces, 127.0.0.1 behind a reverse proxy")
 	createSuperuser := flag.Bool("create-superuser", false, "create superuser")
-	createMakefile := flag.Bool("create-makefile", false, "create makefile")
 	migrate := flag.Bool("migrate", false, "run database migrations")
 	agentPort := flag.String("agent-port", envOr("TCP_SERVER_PORT", "55001"), "agent channel (TLS) port")
 	agentTLSCert := flag.String("agent-tls-cert", "", "agent channel TLS cert (default: self-signed in $DB_PATH/tls)")
@@ -66,15 +65,6 @@ func main() {
 	if *migrate {
 		if err := cli.RunMigrations(dbDir); err != nil {
 			log.Fatal("Migration failed:", err)
-		}
-		return
-	}
-
-	// Handle makefile creation early
-	if *createMakefile {
-		err := cli.CreateMakeFile()
-		if err != nil {
-			log.Fatal("Error creating Makefile")
 		}
 		return
 	}

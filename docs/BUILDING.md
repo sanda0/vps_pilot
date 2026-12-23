@@ -238,7 +238,6 @@ MAIL_FROM_ADDRESS=noreply@example.com
 | `-port <port>` | HTTP server port (default: `8080`) |
 | `-migrate` | Run database migrations and exit |
 | `-create-superuser` | Create an admin user interactively and exit |
-| `-create-makefile` | Generate a `Makefile` in `server/` and exit |
 
 ## Next Steps
 

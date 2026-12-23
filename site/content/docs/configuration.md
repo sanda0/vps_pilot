@@ -55,7 +55,6 @@ email and logs why. See [Alerts](/docs/alerts/#email).
 | `-agent-tls-cert`, `-agent-tls-key` | self-signed in `$DB_PATH/tls` | Your own certificate and key for the agent channel. Set both or neither. |
 | `-migrate` | | Apply database migrations and exit. |
 | `-create-superuser` | | Create an admin login (email and password) and exit. |
-| `-create-makefile` | | Write a `makefile` with hub tasks to the current directory and exit. |
 | `-version` | | Print the hub's version and exit. |
 
 ```sh

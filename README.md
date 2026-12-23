@@ -245,7 +245,6 @@ All flags are passed directly to the `vps_pilot` binary:
 | `-agent-tls-cert` / `-agent-tls-key` | self-signed in `$DB_PATH/tls` | Your own certificate for the agent channel |
 | `-migrate`          | —        | Run database migrations and exit        |
 | `-create-superuser` | —        | Create an admin user interactively and exit |
-| `-create-makefile`  | —        | Generate a `Makefile` in `server/` and exit |
 
 **Examples:**
 
