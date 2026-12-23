@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/sanda0/vps_pilot/internal/services"
 	"github.com/sanda0/vps_pilot/internal/tcpserver"
@@ -83,4 +85,53 @@ func TestListLogFiles(t *testing.T) {
 	expect(logFilesInput{ProjectID: "p1"}, logs.files.Error, true)
 	logs.err = tcpserver.ErrNodeOffline
 	expect(logFilesInput{ProjectID: "p1"}, "node is offline", true)
+}
+
+func TestTailLog(t *testing.T) {
+	logReadTimeout = 200 * time.Millisecond
+	logs, call := newLogHub(t)
+	data := func(offset int64, text string) tcpserver.LogEvent {
+		return tcpserver.LogEvent{Data: &tcpserver.LogData{Offset: offset, Data: text, Size: 100}}
+	}
+	end := func(reason, msg string) tcpserver.LogEvent {
+		return tcpserver.LogEvent{End: &tcpserver.LogEnd{Reason: reason, Error: msg}}
+	}
+	for i, c := range []struct {
+		events []tcpserver.LogEvent
+		want   string
+		failed bool
+	}{
+		{[]tcpserver.LogEvent{data(90, "one\n"), data(94, "two\n"), end("done", "")},
+			`{"offset":90,"output_cut":true,"size_bytes":100,"untrusted_output":"one\ntwo\n"}`, false},
+		{[]tcpserver.LogEvent{data(0, "all\n"), end("done", "")}, `{"offset":0,"size_bytes":100,"untrusted_output":"all\n"}`, false},
+		{[]tcpserver.LogEvent{end("done", "")}, `{"offset":0,"size_bytes":0,"untrusted_output":""}`, false},
+		{[]tcpserver.LogEvent{end("rejected", "not a log file")}, "can't read the file: not a log file", true},
+		{[]tcpserver.LogEvent{data(90, "one\n"), end("error", "")}, "can't read the file: error", true},
+		{[]tcpserver.LogEvent{data(90, "one\n")}, tcpserver.ErrNoAnswer.Error(), true}, // the agent went quiet
+	} {
+		logs.events, logs.closed = c.events, 0
+		got, failed := call("tail_log", tailLogInput{ProjectID: "p1", File: "logs/a.log"})
+		if got != c.want || failed != c.failed || logs.closed != 1 {
+			t.Errorf("case %d: %s, failed %v, closed %d times; want %s, %v, once", i, got, failed, logs.closed, c.want, c.failed)
+		}
+	}
+
+	logs.events = []tcpserver.LogEvent{data(0, strings.Repeat("\uFFFD", maxOutput)), end("done", "")}
+	before := int64(90)
+	text, _ := call("tail_log", tailLogInput{ProjectID: "p1", File: "logs/a.log", MaxBytes: 1 << 20, Before: &before})
+	var got logTail
+	if err := json.Unmarshal([]byte(text), &got); err != nil || len(got.Output) > maxOutput || !got.Cut {
+		t.Errorf("grown output: %d bytes, cut %v, %v", len(got.Output), got.Cut, err)
+	}
+	if o := logs.opened; o.NodeID != 1 || o.ProjectPath != "/srv/shop" || o.File != "logs/a.log" || o.MaxBytes != maxOutput || *o.Before != 90 || o.Follow {
+		t.Errorf("asked the agent for %+v", o)
+	}
+
+	before = -1
+	if got, failed := call("tail_log", tailLogInput{ProjectID: "p1", File: "x", Before: &before}); !failed || got != "before must be a byte offset" {
+		t.Errorf("negative offset: %s, failed %v", got, failed)
+	}
+	if got, failed := call("tail_log", tailLogInput{ProjectID: "nope", File: "x"}); !failed || got != noProject {
+		t.Errorf("missing project: %s, failed %v", got, failed)
+	}
 }
