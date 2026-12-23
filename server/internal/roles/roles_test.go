@@ -38,3 +38,19 @@ func TestValid(t *testing.T) {
 		}
 	}
 }
+
+func TestLowest(t *testing.T) {
+	cases := []struct{ a, b, want Role }{
+		{Admin, Viewer, Viewer},
+		{Viewer, Admin, Viewer},
+		{Operator, Admin, Operator},
+		{Operator, Operator, Operator},
+		{Admin, "root", "root"},
+		{"root", Admin, "root"},
+	}
+	for _, c := range cases {
+		if got := Lowest(c.a, c.b); got != c.want {
+			t.Errorf("Lowest(%q, %q) = %q, want %q", c.a, c.b, got, c.want)
+		}
+	}
+}

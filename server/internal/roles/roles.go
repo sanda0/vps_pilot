@@ -33,3 +33,12 @@ func (r Role) Allows(min Role) bool {
 	have, ok := rank[r]
 	return ok && have >= rank[min]
 }
+
+// Lowest returns the role that allows less. If either is unknown, so is the
+// result, and it allows nothing.
+func Lowest(a, b Role) Role {
+	if a.Allows(b) {
+		return b
+	}
+	return a
+}
