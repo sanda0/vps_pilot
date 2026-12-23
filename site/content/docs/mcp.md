@@ -50,11 +50,23 @@ connected.
 
 ### Claude Desktop
 
-Claude Desktop connects through the
+1. Download the extension,
+   [vps-pilot.mcpb](https://github.com/sanda0/vps_pilot/releases/latest/download/vps-pilot.mcpb).
+2. In Claude Desktop, open **Settings → Desktop app → Extensions** and drag the
+   file into the window. The app may warn that it isn't verified.
+3. Enter the hub's address, for example `https://vps.example.com`, and the
+   token.
+
+The extension runs on your computer and talks only to the address you enter,
+so it also works with a hub on your network or behind a VPN.
+
+#### With the config file
+
+Without the extension, Claude Desktop can connect through the
 [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) bridge, which needs
-Node.js. Open **Settings → Desktop app → Extensions → Edit config** (in older
-versions **Settings → Developer → Edit Config**), add the server, then quit
-the app completely and start it again:
+Node.js. On the same Extensions page choose **Edit config** (in older versions
+**Settings → Developer → Edit Config**), add the server, then quit the app
+completely and start it again:
 
 ```json
 {
@@ -171,9 +183,9 @@ under the token's user.
 - **Keep secrets out of command lines.** `get_project` and the run history
   include the full command as written in `config.vpspilot.json`. Read
   passwords from an env file instead.
-- **Protect the token.** Claude Code and Claude Desktop keep it in a
-  configuration file on your machine, and a custom connector in your Claude
-  account. Revoke it if either is lost.
+- **Protect the token.** It's stored where you use it: on your machine for
+  Claude Code and Claude Desktop, or in your Claude account for a custom
+  connector. Revoke it if you lose the machine or the account.
 
 ## Troubleshooting
 

@@ -67,7 +67,7 @@ export function CreateTokenDialog({ open, onOpenChange, onCreated }: CreateToken
     return (
       <Dialog open={open} onOpenChange={close}>
         <DialogContent
-          className="sm:max-w-[640px]"
+          className="max-h-dvh overflow-y-auto sm:max-w-[640px]"
           onInteractOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => e.preventDefault()}
         >
