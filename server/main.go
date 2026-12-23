@@ -34,9 +34,9 @@ func main() {
 	host := flag.String("host", os.Getenv("HUB_HOST"), "dashboard and API address; empty for all interfaces, 127.0.0.1 behind a reverse proxy")
 	createSuperuser := flag.Bool("create-superuser", false, "create superuser")
 	migrate := flag.Bool("migrate", false, "run database migrations")
-	agentPort := flag.String("agent-port", envOr("TCP_SERVER_PORT", "55001"), "agent channel (TLS) port")
-	agentTLSCert := flag.String("agent-tls-cert", "", "agent channel TLS cert (default: self-signed in $DB_PATH/tls)")
-	agentTLSKey := flag.String("agent-tls-key", "", "agent channel TLS key")
+	agentPort := flag.String("agent-port", agentPortSetting(), "agent channel (TLS) port")
+	agentTLSCert := flag.String("agent-tls-cert", os.Getenv("AGENT_TLS_CERT"), "agent channel TLS cert (default: self-signed in $DB_PATH/tls)")
+	agentTLSKey := flag.String("agent-tls-key", os.Getenv("AGENT_TLS_KEY"), "agent channel TLS key")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
 
@@ -114,11 +114,4 @@ func main() {
 		Agents:      agents,
 	}, agents, runs, logs, backups, agents)
 
-}
-
-func envOr(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
 }

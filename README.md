@@ -176,7 +176,7 @@ cd server
 cp .env.example .env
 ```
 
-The defaults work as they are. The settings (`TOKEN_SECRET`, `DB_PATH`, `TOKEN_LIFESPAN`, `COOKIE_SECURE`, `TCP_SERVER_PORT`, SMTP for email alerts) are explained in [`server/.env.example`](server/.env.example).
+The defaults work as they are. The settings (`TOKEN_SECRET`, `DB_PATH`, `TOKEN_LIFESPAN`, `COOKIE_SECURE`, `AGENT_PORT`, SMTP for email alerts) are explained in [`server/.env.example`](server/.env.example).
 
 ---
 
@@ -241,8 +241,8 @@ All flags are passed directly to the `vps_pilot` binary:
 | Flag                | Default  | Description                             |
 |---------------------|----------|-----------------------------------------|
 | `-port`             | `8080`   | HTTP server port                        |
-| `-agent-port`       | `55001`  | Agent channel (TLS) port; also `TCP_SERVER_PORT` |
-| `-agent-tls-cert` / `-agent-tls-key` | self-signed in `$DB_PATH/tls` | Your own certificate for the agent channel |
+| `-agent-port`       | `55001`  | Agent channel (TLS) port; also `AGENT_PORT` |
+| `-agent-tls-cert` / `-agent-tls-key` | self-signed in `$DB_PATH/tls` | Your own certificate for the agent channel; also `AGENT_TLS_CERT` / `AGENT_TLS_KEY` |
 | `-migrate`          | —        | Run database migrations and exit        |
 | `-create-superuser` | —        | Create an admin user interactively and exit |
 

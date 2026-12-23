@@ -1,6 +1,6 @@
 # Agent protocol
 
-The hub and the agent (`agent/`) talk over a single long-lived TCP connection on port `55001` (`-agent-port` / `TCP_SERVER_PORT`). This document is the contract. Any agent implementation that follows it works with the hub.
+The hub and the agent (`agent/`) talk over a single long-lived TCP connection on port `55001` (`-agent-port` / `AGENT_PORT`). This document is the contract. Any agent implementation that follows it works with the hub.
 
 ## Transport
 

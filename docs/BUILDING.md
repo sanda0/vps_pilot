@@ -221,7 +221,7 @@ TOKEN_LIFESPAN=60
 TOKEN_SECRET=
 
 # TCP server (receives metrics from agents)
-TCP_SERVER_PORT=55001
+AGENT_PORT=55001
 
 # Email alerts (optional)
 MAIL_HOST=smtp.gmail.com
