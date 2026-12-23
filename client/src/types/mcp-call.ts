@@ -24,3 +24,5 @@ export interface McpCallFilter {
   tool: string;
   result: McpResult | "";
 }
+
+export const NO_FILTER: McpCallFilter = { username: "", tool: "", result: "" };

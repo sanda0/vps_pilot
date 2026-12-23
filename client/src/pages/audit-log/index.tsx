@@ -2,20 +2,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAtomValue } from "jotai";
 import { Loader2, RefreshCw } from "lucide-react";
 import { userAtom } from "@/atoms/user";
+import { McpCallFilters } from "@/components/mcp-call-filters";
 import { McpCallTable } from "@/components/mcp-call-table";
 import { apiErrorMessage, mcpCallsApi } from "@/lib/api";
 import { roleAllows } from "@/lib/roles";
-import { McpCall, McpCallFilter } from "@/types/mcp-call";
+import { McpCall, McpCallFilter, NO_FILTER } from "@/types/mcp-call";
 import { Button } from "@/components/ui/button";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 
-const NO_FILTER: McpCallFilter = { username: "", tool: "", result: "" };
+// `seen` plus `names`, sorted. Suggestions only ever grow, so
+// filtering by one user doesn't hide the others.
+const merge = (seen: string[], names: string[]) => [...new Set([...seen, ...names])].sort();
 
 export default function AuditLogPage() {
   const me = useAtomValue(userAtom);
   const isAdmin = roleAllows(me?.role, "admin");
-  const [filter] = useState(NO_FILTER);
+  const [filter, setFilter] = useState(NO_FILTER);
   const [calls, setCalls] = useState<McpCall[]>([]);
+  const [usernames, setUsernames] = useState<string[]>([]);
+  const [tools, setTools] = useState<string[]>([]);
   const [next, setNext] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +39,8 @@ export default function AuditLogPage() {
         if (request !== latest.current) return;
         setCalls((list) => (before ? [...list, ...page.data] : page.data));
         setNext(page.next);
+        setUsernames((seen) => merge(seen, page.data.map((c) => c.username)));
+        setTools((seen) => merge(seen, page.data.map((c) => c.tool)));
       } catch (err) {
         if (request === latest.current) setError(apiErrorMessage(err, "Failed to load the audit log"));
       } finally {
@@ -46,6 +53,13 @@ export default function AuditLogPage() {
   useEffect(() => {
     if (isAdmin) load();
   }, [isAdmin, load]);
+
+  // Drops the old filter's calls, so they never show under the new one.
+  const changeFilter = (f: McpCallFilter) => {
+    setCalls([]);
+    setNext(null);
+    setFilter(f);
+  };
 
   return (
     <div className="flex-1 space-y-6 p-8">
@@ -81,6 +95,7 @@ export default function AuditLogPage() {
         <p className="text-muted-foreground">Only admins can read the audit log.</p>
       ) : (
         <>
+          <McpCallFilters filter={filter} usernames={usernames} tools={tools} onChange={changeFilter} />
           {calls.length > 0 && <McpCallTable calls={calls} />}
           {error && <p className="text-sm text-destructive">{error}</p>}
           {loading ? (
@@ -90,7 +105,12 @@ export default function AuditLogPage() {
               Load older
             </Button>
           ) : (
-            calls.length === 0 && !error && <p className="text-muted-foreground">No tool calls yet.</p>
+            calls.length === 0 &&
+            !error && (
+              <p className="text-muted-foreground">
+                {!filter.username && !filter.tool && !filter.result ? "No tool calls yet." : "No tool calls match these filters."}
+              </p>
+            )
           )}
         </>
       )}
