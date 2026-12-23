@@ -510,7 +510,7 @@ An agent supports this only if its `SystemInfo.features` contains `"services"`. 
 }
 ```
 
-`projects` holds every valid config found, with `path` set by the agent to the absolute project directory. `errors` holds configs that couldn't be used and manual paths that were rejected, keyed by project directory. Both lists are complete each time. The Go types are in `server/internal/tcpserver/types.go`.
+`projects` holds every valid config found, with `path` set by the agent to the absolute project directory. `errors` holds configs that couldn't be used, configs with fields the agent doesn't know, and manual paths that were rejected, keyed by project directory. Unknown fields are ignored and the config still works, so a project can be in both lists. Both lists are complete each time. The Go types are in `server/internal/tcpserver/types.go`.
 
 `LogList`
 

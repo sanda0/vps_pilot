@@ -79,6 +79,11 @@ invalid `schedule`, `at` or `retention_days`, or an incomplete `s3`, and a
 `cron` entry with an unknown or repeated command or an invalid schedule. The
 agent reports it as a problem instead of a project.
 
+A field the agent doesn't know, such as `command` instead of `commands`, is
+ignored, and the rest of the config still works. To see such fields, open
+**Projects → Scan settings** and pick the node: they're under **Problems in the
+last scan**. `$schema` is allowed, for editors that use it.
+
 ## Run a command
 
 Each command in `commands` has a **Run** button on the project page. After

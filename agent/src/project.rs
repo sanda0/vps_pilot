@@ -36,6 +36,11 @@ pub struct ProjectConfig {
     /// Commands the agent runs on a schedule, by name.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cron: Vec<ProjectCronJob>,
+    /// Fields in the file that this agent doesn't know, e.g.
+    /// `backups.s3.buket`. They are ignored, not an error, so that a config
+    /// written for a newer agent still works.
+    #[serde(skip)]
+    pub unknown_fields: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -184,6 +189,37 @@ fn zip_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_')
 }
 
+fn parse_json(bytes: &[u8]) -> serde_json::Result<ProjectConfig> {
+    let mut json = serde_json::Deserializer::from_slice(bytes);
+    let mut unknown = Vec::new();
+    let mut config: ProjectConfig = serde_ignored::deserialize(&mut json, |path| {
+        let field = field_path(&path);
+        // Editors use "$schema" to offer completion.
+        if field != "$schema" {
+            unknown.push(field);
+        }
+    })?;
+    json.end()?;
+    config.unknown_fields = unknown;
+    Ok(config)
+}
+
+/// A field's place in the file, like `commands[0].nmae`.
+fn field_path(path: &serde_ignored::Path) -> String {
+    use serde_ignored::Path::*;
+    match path {
+        Root => String::new(),
+        Seq { parent, index } => format!("{}[{index}]", field_path(parent)),
+        Map { parent, key } => match field_path(parent) {
+            parent if parent.is_empty() => key.clone(),
+            parent => format!("{parent}.{key}"),
+        },
+        Some { parent } | NewtypeStruct { parent } | NewtypeVariant { parent } => {
+            field_path(parent)
+        }
+    }
+}
+
 fn parse_time(s: &str) -> Option<(u32, u32)> {
     let (h, m) = s.split_once(':')?;
     if h.len() != 2 || m.len() != 2 {
@@ -258,8 +294,7 @@ impl ProjectConfig {
         if bytes.len() as u64 > MAX_CONFIG_SIZE {
             bail!("{} is too large ({} bytes)", file.display(), bytes.len());
         }
-        let mut config: ProjectConfig =
-            serde_json::from_slice(bytes).with_context(|| format!("parse {}", file.display()))?;
+        let mut config = parse_json(bytes).with_context(|| format!("parse {}", file.display()))?;
         config
             .validate()
             .with_context(|| format!("invalid {}", file.display()))?;
@@ -362,9 +397,33 @@ mod tests {
     }
 
     #[test]
+    fn notes_unknown_fields_and_still_loads() {
+        let config = load_str(
+            r#"{"$schema": "x", "name": "app", "command": [], "path": "/ignored",
+                "commands": [{"name": "build", "command": "make", "dir": {"a": 1}}],
+                "backups": {"dirs": ["data"], "database": {"user": "DB_USER"}}}"#,
+        )
+        .unwrap();
+        assert_eq!(config.command("build"), Some("make"));
+        assert_eq!(
+            config.unknown_fields,
+            [
+                "command",
+                "path",
+                "commands[0].dir",
+                "backups.dirs",
+                "backups.database.user"
+            ]
+        );
+        let sent = serde_json::to_value(&config).unwrap();
+        assert!(sent.get("unknown_fields").is_none());
+    }
+
+    #[test]
     fn rejects_invalid_configs() {
         for bad in [
             "not json",
+            r#"{"name": "app"} trailing"#,
             r#"{"tech": []}"#,
             r#"{"name": " "}"#,
             r#"{"name": "app", "commands": [{"name": "build", "command": ""}]}"#,

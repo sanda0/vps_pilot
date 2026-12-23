@@ -17,8 +17,13 @@ const MAX_DEPTH: usize = 4;
 /// Hidden directories (.git, .cache, ...) are skipped too.
 const SKIP_DIRS: &[&str] = &["node_modules", "vendor", "target"];
 
-/// A config that couldn't be used, or a rejected manual path, keyed by the
-/// project directory. Reported to the hub in `projects`.
+/// How many of a config's unknown fields are named in its problem, and how
+/// much of each name, so that a strange file can't fill the report.
+const MAX_FIELDS_NAMED: usize = 5;
+const MAX_FIELD_LEN: usize = 80;
+
+/// A config that couldn't be used or has unknown fields, or a rejected manual
+/// path, keyed by the project directory. Reported to the hub in `projects`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ProjectError {
     pub path: String,
@@ -76,9 +81,37 @@ fn manual_dir(path: &Path, roots: &[PathBuf], allow_any_path: bool) -> Result<Pa
     Ok(dir)
 }
 
+/// The problem to report for a config's unknown fields. The project itself is
+/// usable, so the text says what happened to them.
+fn unknown_fields_error(fields: &[String]) -> Option<String> {
+    if fields.is_empty() {
+        return None;
+    }
+    let mut names: Vec<String> = fields
+        .iter()
+        .take(MAX_FIELDS_NAMED)
+        .map(|f| format!("{:?}", f.chars().take(MAX_FIELD_LEN).collect::<String>()))
+        .collect();
+    if fields.len() > MAX_FIELDS_NAMED {
+        names.push(format!("{} more", fields.len() - MAX_FIELDS_NAMED));
+    }
+    Some(format!(
+        "ignored unknown fields: {}. Check the spelling, or upgrade the agent if they are new",
+        names.join(", ")
+    ))
+}
+
 fn load(dir: &Path, found: &mut Found) {
     match ProjectConfig::load(&dir.join(CONFIG_FILE)) {
-        Ok(config) => found.projects.push(config),
+        Ok(config) => {
+            if let Some(error) = unknown_fields_error(&config.unknown_fields) {
+                found.errors.push(ProjectError {
+                    path: config.path.clone(),
+                    error,
+                });
+            }
+            found.projects.push(config);
+        }
         Err(e) => found.errors.push(ProjectError {
             path: dir.to_string_lossy().into_owned(),
             error: format!("{e:#}"),
@@ -152,6 +185,34 @@ mod tests {
         assert_eq!(names(&found.projects), ["root", "a", "nested", "deepest"]);
         assert_eq!(found.errors.len(), 1);
         assert!(found.errors[0].path.ends_with("broken"));
+    }
+
+    #[test]
+    fn unknown_fields_are_a_problem_but_the_project_loads() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("shop");
+        fs::create_dir_all(&dir).unwrap();
+        let json = r#"{"name": "shop", "command": [], "log": []}"#;
+        fs::write(dir.join(CONFIG_FILE), json).unwrap();
+
+        // Found twice, reported once.
+        let found = discover(&[tmp.path().to_path_buf(), dir.clone()], &[], false);
+        assert_eq!(names(&found.projects), ["shop"]);
+        assert_eq!(found.errors.len(), 1);
+        assert_eq!(found.errors[0].path, found.projects[0].path);
+        let error = &found.errors[0].error;
+        assert!(
+            error.contains(r#"unknown fields: "command", "log". Check"#),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn many_unknown_fields_are_cut() {
+        let fields: Vec<String> = (0..8).map(|i| format!("{i}{}", "x".repeat(500))).collect();
+        let error = unknown_fields_error(&fields).unwrap();
+        assert!(error.contains(", 3 more."), "{error}");
+        assert!(error.len() < 600, "{}", error.len());
     }
 
     #[test]

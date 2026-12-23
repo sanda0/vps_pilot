@@ -363,6 +363,7 @@ mod tests {
             logs: vec![],
             backups: None,
             cron: vec![],
+            unknown_fields: vec![],
         };
         let error = crate::discovery::ProjectError {
             path: "/opt/x".into(),
