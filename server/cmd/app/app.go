@@ -13,6 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/sanda0/vps_pilot/internal/db"
 	"github.com/sanda0/vps_pilot/internal/handlers"
+	"github.com/sanda0/vps_pilot/internal/mcpserver"
 	"github.com/sanda0/vps_pilot/internal/middleware"
 	"github.com/sanda0/vps_pilot/internal/roles"
 	"github.com/sanda0/vps_pilot/internal/services"
@@ -57,7 +58,8 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 	backupHandler := handlers.NewBackupHandler(backupService)
 	cronHandler := handlers.NewCronHandler(cronService)
 	serviceHandler := handlers.NewServiceHandler(serviceService)
-	apiTokenHandler := handlers.NewApiTokenHandler(services.NewApiTokenService(ctx, repo))
+	apiTokenService := services.NewApiTokenService(ctx, repo)
+	apiTokenHandler := handlers.NewApiTokenHandler(apiTokenService)
 	notificationHandler := handlers.NewNotificationHandler(services.NewNotificationService(ctx, repo, tcpserver.Notifier{}))
 
 	server := gin.Default()
@@ -163,6 +165,12 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 			notifications.POST("/:id/test", notificationHandler.Test)
 		}
 	}
+
+	// MCP for AI assistants: signs in with API tokens, not sessions.
+	mcpServer := mcpserver.New(enroll.Version, apiTokenService, services.NewMcpAuditService(ctx, repo), mcpserver.Services{
+		Nodes: nodeService,
+	})
+	server.Any("/mcp", gin.WrapH(mcpServer.Handler()))
 
 	// Serve embedded static files
 	serveEmbeddedFiles(server)

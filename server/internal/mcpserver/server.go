@@ -53,6 +53,18 @@ func addTool[In, Out any](s *Server, min roles.Role, t *mcp.Tool, h mcp.ToolHand
 	mcp.AddTool(s.mcp, t, h)
 }
 
+// Services is what the tools read from.
+type Services struct {
+	Nodes services.NodeService
+}
+
+// New returns the server with all its tools.
+func New(version string, tokens services.ApiTokenService, audit services.McpAuditService, svc Services) *Server {
+	s := newServer(version, tokens, audit)
+	addNodeTools(s, svc.Nodes)
+	return s
+}
+
 // readOnly describes a tool that only reads from the hub or its nodes.
 func readOnly(name, title, description string) *mcp.Tool {
 	closed := false
