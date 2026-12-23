@@ -2,6 +2,8 @@ package mcpserver
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/sanda0/vps_pilot/internal/services"
@@ -24,6 +26,7 @@ func newProjectHub(t *testing.T) (*testHub, func(tool string, args any, want str
 	addProjectTools(h.Server, nodes, services.NewProjectService(h.repo, ctx), cron)
 	addCommandRunTools(h.Server, services.NewCommandRunService(ctx, h.repo, nil))
 	addBackupsTool(h.Server, services.NewBackupService(ctx, h.repo, nil))
+	addCronRunsTool(h.Server, cron)
 	s := h.connect(t, h.token(t, "viewer"))
 	return h, func(tool string, args any, want string, wantFailed bool) {
 		t.Helper()
@@ -78,4 +81,28 @@ func TestBackupsTool(t *testing.T) {
 		VALUES ('b1', 1, '/srv/shop', 'schedule', 'ok', 2048, 'failed', 'no route', 1798020754, 1798020755)`)
 	expect("list_backups", historyInput{ProjectID: "p1"}, `{"backups":[{"finished_at":"2026-12-23T10:12:35Z","id":"b1","size_bytes":2048,`+
 		`"started_at":"2026-12-23T10:12:34Z","status":"ok","trigger":"schedule","upload_error":"no route","upload_status":"failed"}]}`, false)
+}
+
+func TestCronRunsTool(t *testing.T) {
+	h, expect := newProjectHub(t)
+	expect("list_cron_runs", cronRunsInput{ProjectID: "nope", Command: "build"}, noProject, true)
+	expect("list_cron_runs", cronRunsInput{ProjectID: "p1"}, services.ErrCronCommandRequired.Error(), true)
+	expect("list_cron_runs", cronRunsInput{ProjectID: "p1", Command: "build"}, `{"runs":[]}`, false)
+
+	// Two runs with the most output the hub stores share the answer's room.
+	long := strings.Repeat("x", maxOutput-3) + "end"
+	mustExec(t, h.repo.OperationalDB, `INSERT INTO cron_runs (id, node_id, project_path, command, scheduled_at, status, exit_code, output) VALUES
+		('c1', 1, '/srv/shop', 'build', 1798020754, 'exited', 0, '`+long+`'), ('c2', 1, '/srv/shop', 'build', 1798020814, 'exited', 1, '`+long+`')`)
+	s := h.connect(t, h.token(t, "operator"))
+	for limit, want := range map[int64]int{0: maxOutput / 2, 1: maxOutput} {
+		text, _ := call(t, s, "list_cron_runs", cronRunsInput{ProjectID: "p1", Command: "build", Limit: limit})
+		var got cronRunList
+		if err := json.Unmarshal([]byte(text), &got); err != nil || len(got.Runs) == 0 {
+			t.Fatalf("limit %d: %.200s, %v", limit, text, err)
+		}
+		r := got.Runs[0]
+		if *r.ExitCode != 1 || len(r.Output) != want || !strings.HasSuffix(r.Output, "end") || r.Cut != (want < maxOutput) {
+			t.Errorf("limit %d: newest run has exit code %d, %d bytes of output, cut %v; want 1, %d", limit, *r.ExitCode, len(r.Output), r.Cut, want)
+		}
+	}
 }

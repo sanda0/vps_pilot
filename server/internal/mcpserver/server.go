@@ -74,6 +74,7 @@ func New(version string, tokens services.ApiTokenService, audit services.McpAudi
 	addProjectTools(s, svc.Nodes, svc.Projects, svc.Cron)
 	addCommandRunTools(s, svc.Runs)
 	addBackupsTool(s, svc.Backups)
+	addCronRunsTool(s, svc.Cron)
 	return s
 }
 
