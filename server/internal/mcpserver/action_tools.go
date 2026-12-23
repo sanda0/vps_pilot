@@ -88,3 +88,42 @@ func addRunCommandTool(s *Server, runs services.CommandRunService) {
 			return nil, newCommandRunDetails(run, chunks), nil
 		})
 }
+
+func addStartBackupTool(s *Server, backups services.BackupService) {
+	addTool(s, roles.Operator, action("start_backup", "Start backup",
+		"Back up a project now, as its config declares. Returns at once; list_backups shows when it is done and whether it succeeded.", false),
+		func(_ context.Context, req *mcp.CallToolRequest, in projectInput) (*mcp.CallToolResult, backupRun, error) {
+			who, ok := caller(req)
+			if !ok {
+				return nil, backupRun{}, errNoCaller
+			}
+			run, err := backups.Start(in.ProjectID, who.UserID)
+			if err != nil {
+				return nil, backupRun{}, passOn("start backup", err,
+					services.ErrNoBackupConfig, tcpserver.ErrNodeOffline, tcpserver.ErrNoBackups)
+			}
+			return nil, newBackupRun(run), nil
+		})
+}
+
+type rescanResult struct {
+	Requested bool `json:"requested"`
+}
+
+func addRescanTool(s *Server, scans services.ProjectScanService) {
+	addTool(s, roles.Operator, action("rescan_projects", "Rescan projects",
+		"Ask a node to search for projects again, for example after a config.vpspilot.json was added or changed. list_projects shows the result a few seconds later.", false),
+		func(_ context.Context, _ *mcp.CallToolRequest, in nodeInput) (*mcp.CallToolResult, rescanResult, error) {
+			sent, err := scans.Rescan(int64(in.NodeID))
+			if errors.Is(err, services.ErrNodeNotFound) {
+				return nil, rescanResult{}, errNodeNotFound
+			}
+			if err != nil {
+				return nil, rescanResult{}, internalError("rescan projects", err)
+			}
+			if !sent {
+				return nil, rescanResult{}, errors.New("node is offline; it searches for projects when it reconnects")
+			}
+			return nil, rescanResult{Requested: true}, nil
+		})
+}

@@ -3,6 +3,7 @@ package mcpserver
 import (
 	"context"
 	"database/sql"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -105,4 +106,85 @@ func TestRunCommand(t *testing.T) {
 			t.Errorf("started %+v", f.started)
 		}
 	})
+}
+
+type fakeBackupper struct {
+	repo *db.Repo
+	err  error
+}
+
+func (f *fakeBackupper) Start(ctx context.Context, req tcpserver.StartBackup) (db.BackupRun, error) {
+	if f.err != nil {
+		return db.BackupRun{}, f.err
+	}
+	return db.BackupRun{ID: "b1", NodeID: req.NodeID, ProjectPath: req.ProjectPath, TriggerKind: "manual", Username: req.Username, Status: "running", StartedAt: 1798020754}, nil
+}
+
+func TestStartBackup(t *testing.T) {
+	h, _ := newProjectHub(t)
+	mustExec(t, h.repo.OperationalDB, `INSERT INTO projects (id, node_id, name, path) VALUES ('p2', 1, 'blog', '/srv/blog')`)
+	f := &fakeBackupper{repo: h.repo}
+	addStartBackupTool(h.Server, services.NewBackupService(context.Background(), h.repo, f))
+	s := h.connect(t, h.token(t, "operator"))
+	expect := func(project, want string, wantFailed bool) {
+		t.Helper()
+		if got, failed := call(t, s, "start_backup", projectInput{project}); got != want || failed != wantFailed {
+			t.Errorf("start_backup(%s) = %s, failed %v; want %s, %v", project, got, failed, want, wantFailed)
+		}
+	}
+	expect("p1", `{"id":"b1","started_at":"2026-12-23T10:12:34Z","started_by":"ops","status":"running","trigger":"manual"}`, false)
+	expect("p2", services.ErrNoBackupConfig.Error(), true)
+	expect("nope", noProject, true)
+	f.err = tcpserver.ErrNoBackups
+	expect("p1", tcpserver.ErrNoBackups.Error(), true)
+}
+
+type fakeScanner struct{ online, asked bool }
+
+func (f *fakeScanner) PushProjectSettings(context.Context, int64) {}
+func (f *fakeScanner) Online(int64) bool                          { return f.online }
+func (f *fakeScanner) RequestProjectRescan(int64) (bool, error) {
+	f.asked = f.online
+	return f.online, nil
+}
+
+func TestRescanProjects(t *testing.T) {
+	h, _ := newProjectHub(t)
+	f := &fakeScanner{online: true}
+	addRescanTool(h.Server, services.NewProjectScanService(context.Background(), h.repo, f))
+	s := h.connect(t, h.token(t, "operator"))
+	expect := func(node int32, want string, wantFailed bool) {
+		t.Helper()
+		if got, failed := call(t, s, "rescan_projects", nodeInput{node}); got != want || failed != wantFailed {
+			t.Errorf("rescan_projects(%d) = %s, failed %v; want %s, %v", node, got, failed, want, wantFailed)
+		}
+	}
+	expect(1, `{"requested":true}`, false)
+	if !f.asked {
+		t.Error("the node wasn't asked")
+	}
+	expect(9, errNodeNotFound.Error(), true)
+	f.online = false
+	expect(1, "node is offline; it searches for projects when it reconnects", true)
+}
+
+// Only the tools listed here may change anything.
+func TestToolAnnotations(t *testing.T) {
+	h := newTestHub(t)
+	h.Server = New("test", h.tokens, h.audit, Services{})
+	srv := httptest.NewServer(h.Handler())
+	t.Cleanup(srv.Close)
+	h.url = srv.URL
+	destructive := map[string]bool{"run_command": true, "start_backup": false, "rescan_projects": false}
+	res, err := h.connect(t, h.token(t, "viewer")).ListTools(context.Background(), nil)
+	if err != nil || len(res.Tools) != 16 {
+		t.Fatalf("%d tools, %v; want 16", len(res.Tools), err)
+	}
+	for _, tool := range res.Tools {
+		d, acts := destructive[tool.Name]
+		a, min := tool.Annotations, h.minRole[tool.Name]
+		if a.ReadOnlyHint == acts || (acts && *a.DestructiveHint != d) || (min == "operator") != acts || (min == "viewer") == acts {
+			t.Errorf("%s: %+v for %s", tool.Name, a, min)
+		}
+	}
 }
