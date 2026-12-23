@@ -55,7 +55,7 @@ func addCronRunsTool(s *Server, cron services.CronService) {
 			if in.Command == "" {
 				return nil, cronRunList{}, services.ErrCronCommandRequired
 			}
-			rows, err := cron.ListRuns(in.ProjectID, in.Command, historyLimit(in.Limit, defaultCronRuns, maxCronRuns), 0)
+			rows, err := cron.ListRuns(in.ProjectID, in.Command, clampLimit(in.Limit, defaultCronRuns, maxCronRuns), 0)
 			if err != nil {
 				return nil, cronRunList{}, projectError("list cron runs", err)
 			}

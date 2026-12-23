@@ -45,7 +45,7 @@ func addBackupsTool(s *Server, backups services.BackupService) {
 	addTool(s, roles.Viewer, readOnly("list_backups", "List backups",
 		"List a project's backups, newest first: scheduled ones and those started by hand. A backup can succeed while its upload failed; check both."),
 		func(_ context.Context, _ *mcp.CallToolRequest, in historyInput) (*mcp.CallToolResult, backupList, error) {
-			rows, err := backups.ListByProject(in.ProjectID, historyLimit(in.Limit, defaultHistory, maxHistory), 0)
+			rows, err := backups.ListByProject(in.ProjectID, clampLimit(in.Limit, defaultHistory, maxHistory), 0)
 			if err != nil {
 				return nil, backupList{}, projectError("list backups", err)
 			}

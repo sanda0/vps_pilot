@@ -19,10 +19,10 @@ func TestTail(t *testing.T) {
 	}
 }
 
-func TestHistoryLimit(t *testing.T) {
+func TestClampLimit(t *testing.T) {
 	for in, want := range map[int64]int64{0: 20, -1: 20, 7: 7, 100: 100, 101: 100} {
-		if got := historyLimit(in, defaultHistory, maxHistory); got != want {
-			t.Errorf("historyLimit(%d) = %d, want %d", in, got, want)
+		if got := clampLimit(in, defaultHistory, maxHistory); got != want {
+			t.Errorf("clampLimit(%d) = %d, want %d", in, got, want)
 		}
 	}
 }
