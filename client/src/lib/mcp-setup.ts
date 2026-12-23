@@ -1,8 +1,9 @@
 // The hub serves MCP next to the dashboard, on the same address.
 export const mcpUrl = () => `${window.location.origin}/mcp`;
 
+// User scope: without it, Claude Code connects only in the current folder.
 export function claudeCodeCommand(url: string, token: string): string {
-  return `claude mcp add --transport http vps-pilot ${url} \\\n  --header "Authorization: Bearer ${token}"`;
+  return `claude mcp add --scope user --transport http vps-pilot ${url} \\\n  --header "Authorization: Bearer ${token}"`;
 }
 
 // Claude Desktop reaches the hub through the mcp-remote bridge, which refuses

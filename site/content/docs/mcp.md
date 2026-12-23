@@ -43,12 +43,13 @@ client.
 ### Claude Code
 
 ```sh
-claude mcp add --transport http vps-pilot https://vps.example.com/mcp \
+claude mcp add --scope user --transport http vps-pilot https://vps.example.com/mcp \
   --header "Authorization: Bearer vpspat_…"
 ```
 
-This connects Claude Code in the current folder only. Add `--scope user` to
-have it everywhere. `claude mcp list` shows whether it's connected.
+This connects Claude Code in every folder. Without `--scope user`, it connects
+only in the one where you run the command. `claude mcp list` shows whether it's
+connected.
 
 ### Claude Desktop
 

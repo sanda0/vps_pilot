@@ -80,7 +80,7 @@ Command runs and backups started through MCP also appear in the project's histor
 Claude Code:
 
 ```bash
-claude mcp add --transport http vps-pilot https://hub.example.com/mcp \
+claude mcp add --scope user --transport http vps-pilot https://hub.example.com/mcp \
   --header "Authorization: Bearer vpspat_…"
 ```
 
