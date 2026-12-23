@@ -60,6 +60,7 @@ type Services struct {
 	Services services.ServiceService
 	Projects services.ProjectService
 	Runs     services.CommandRunService
+	Backups  services.BackupService
 	Cron     services.CronService
 }
 
@@ -72,6 +73,7 @@ func New(version string, tokens services.ApiTokenService, audit services.McpAudi
 	addServicesTool(s, svc.Services)
 	addProjectTools(s, svc.Nodes, svc.Projects, svc.Cron)
 	addCommandRunTools(s, svc.Runs)
+	addBackupsTool(s, svc.Backups)
 	return s
 }
 

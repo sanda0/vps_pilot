@@ -23,6 +23,7 @@ func newProjectHub(t *testing.T) (*testHub, func(tool string, args any, want str
 	nodes, cron := services.NewNodeService(ctx, h.repo, services.AgentEnrollment{}), services.NewCronService(ctx, h.repo)
 	addProjectTools(h.Server, nodes, services.NewProjectService(h.repo, ctx), cron)
 	addCommandRunTools(h.Server, services.NewCommandRunService(ctx, h.repo, nil))
+	addBackupsTool(h.Server, services.NewBackupService(ctx, h.repo, nil))
 	s := h.connect(t, h.token(t, "viewer"))
 	return h, func(tool string, args any, want string, wantFailed bool) {
 		t.Helper()
@@ -68,4 +69,13 @@ func TestCommandRunTools(t *testing.T) {
 	expect("get_command_run", runInput{"r1"}, `{`+r1+`"node_id":1,"project_name":"shop",`+
 		`"started_at":"2026-12-23T10:12:34Z","started_by":"ops","status":"exited","untrusted_output":"one two"}`, false)
 	expect("get_command_run", runInput{"nope"}, "run not found; list_command_runs returns the run IDs", true)
+}
+
+func TestBackupsTool(t *testing.T) {
+	h, expect := newProjectHub(t)
+	expect("list_backups", historyInput{ProjectID: "nope"}, noProject, true)
+	mustExec(t, h.repo.OperationalDB, `INSERT INTO backup_runs (id, node_id, project_path, trigger_kind, status, size, upload_status, upload_error, started_at, finished_at)
+		VALUES ('b1', 1, '/srv/shop', 'schedule', 'ok', 2048, 'failed', 'no route', 1798020754, 1798020755)`)
+	expect("list_backups", historyInput{ProjectID: "p1"}, `{"backups":[{"finished_at":"2026-12-23T10:12:35Z","id":"b1","size_bytes":2048,`+
+		`"started_at":"2026-12-23T10:12:34Z","status":"ok","trigger":"schedule","upload_error":"no route","upload_status":"failed"}]}`, false)
 }
