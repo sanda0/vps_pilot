@@ -1,6 +1,9 @@
 // The hub serves MCP next to the dashboard, on the same address.
 export const mcpUrl = () => `${window.location.origin}/mcp`;
 
+// The Claude Desktop extension of the latest release (extension/).
+export const EXTENSION_URL = "https://github.com/sanda0/vps_pilot/releases/latest/download/vps-pilot.mcpb";
+
 // Custom connectors are called from Anthropic's servers, which only reach
 // public addresses, over HTTPS on port 443. A private domain can't be told
 // from here.

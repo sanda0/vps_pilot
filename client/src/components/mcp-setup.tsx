@@ -1,4 +1,4 @@
-import { claudeCodeCommand, claudeDesktopConfig, claudeWebCanReach, mcpUrl } from "@/lib/mcp-setup";
+import { claudeCodeCommand, claudeDesktopConfig, claudeWebCanReach, EXTENSION_URL, mcpUrl } from "@/lib/mcp-setup";
 import { CopyBox } from "@/components/copy-box";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -19,10 +19,22 @@ export function McpSetup({ token }: { token: string }) {
       </TabsContent>
       <TabsContent value="desktop" className="grid gap-2">
         <p className="text-sm text-muted-foreground">
-          In Claude Desktop, open Settings → Desktop app → Extensions → Edit config (Settings → Developer in older versions).
-          Add this server, then quit and restart the app. It needs Node.js.
+          <a href={EXTENSION_URL} className="font-medium text-foreground underline underline-offset-4">
+            Download the extension
+          </a>{" "}
+          and drag it into Claude Desktop under Settings → Desktop app → Extensions. It asks for the hub address and the
+          API token:
         </p>
-        <CopyBox text={claudeDesktopConfig(url, token)} label="Copy config" />
+        <CopyBox text={new URL(url).origin} label="Copy hub address" />
+        <CopyBox text={token} label="Copy API token" />
+        <details className="text-sm text-muted-foreground">
+          <summary className="cursor-pointer">Or edit the config file</summary>
+          <p className="py-2">
+            On the same Extensions page, choose Edit config. Add this server, then quit and restart the app. It needs
+            Node.js.
+          </p>
+          <CopyBox text={claudeDesktopConfig(url, token)} label="Copy config" />
+        </details>
       </TabsContent>
       <TabsContent value="web" className="grid gap-2">
         {!claudeWebCanReach(url) && (
