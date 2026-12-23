@@ -6,6 +6,30 @@ User-facing changes to VPS Pilot. The format follows
 
 ## Unreleased
 
+### Upgrade notes
+- Every user now sees **Settings**, where they can create API tokens with at
+  most their own role. Users, Notifications and the audit log stay
+  admin-only.
+
+### Added
+- An **MCP server** in the hub, at `/mcp`, so AI assistants such as Claude
+  Code and Claude Desktop can read what the dashboard shows: servers, metrics,
+  alerts, services, projects, runs, backups, cron jobs and logs. With an
+  operator's token they can also run declared commands, start backups and
+  rescan projects. Agents don't need an upgrade. See
+  [AI assistants](https://vpspilot.dev/docs/mcp/) before connecting one: what
+  the tools return goes to the AI provider.
+- **Settings → API tokens**: create, list and revoke your own tokens, with a
+  role and an expiry, and copy the setup for your client. Resetting a user's
+  password deletes their tokens. The API behind it is `/api/v1/tokens`.
+- **Settings → Audit log**, for admins: every tool call an assistant made, with
+  its user, token, arguments and result, kept for 90 days. The API behind it
+  is `/api/v1/mcp-calls`.
+
+### Fixed
+- Wide tables in the dashboard scroll in their own box instead of stretching
+  the page on small screens.
+
 ## v0.8.0 - 2026-12-15
 
 ### Upgrade notes

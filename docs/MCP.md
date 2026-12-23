@@ -98,6 +98,8 @@ Claude Desktop, through the [`mcp-remote`](https://www.npmjs.com/package/mcp-rem
 }
 ```
 
+On plain HTTP to another machine, `mcp-remote` also needs `--allow-http`.
+
 Both keep the token in a file on that machine. Use a separate token for each machine, so one can be revoked alone.
 
 ## Risks
