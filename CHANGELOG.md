@@ -17,6 +17,7 @@ User-facing changes to VPS Pilot. The format follows
 ### Changed
 - `TCP_SERVER_PORT` is now called `AGENT_PORT`, like the `-agent-port` flag.
   The old name keeps working, so you don't have to change anything.
+- `-create-superuser` hides the password as you type it and asks for it twice.
 
 ### Removed
 - The hub's `-create-makefile` flag, which wrote a makefile for working on the

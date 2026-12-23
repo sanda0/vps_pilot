@@ -133,8 +133,6 @@ the details.
 
 ## Known limitations
 
-- `-create-superuser` shows the password as you type it. The install script
-  hides it.
 - The hub doesn't verify the SMTP server's TLS certificate when it sends
   email alerts.
 - Alert webhook URLs are stored in the hub's database in plain text, like the

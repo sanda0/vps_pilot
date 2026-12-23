@@ -1,11 +1,9 @@
 package cli
 
 import (
-	"bufio"
 	"context"
 	"fmt"
 	"os"
-	"strings"
 
 	"github.com/sanda0/vps_pilot/internal/db"
 	"github.com/sanda0/vps_pilot/internal/roles"
@@ -34,22 +32,20 @@ func RunMigrations(dbPath string) error {
 
 func CreateSuperuser(ctx context.Context, repo *db.Repo) {
 
-	reader := bufio.NewReader(os.Stdin)
+	email, password, err := askSuperuser(os.Stdin)
+	if err != nil {
+		fmt.Println("Error reading the email and password:", err)
+		return
+	}
 
-	fmt.Print("Enter email: ")
-	email, _ := reader.ReadString('\n')
-
-	fmt.Print("Enter password: ")
-	password, _ := reader.ReadString('\n')
-
-	hashedPassword, err := utils.HashString(strings.Trim(password, "\n"))
+	hashedPassword, err := utils.HashString(password)
 	if err != nil {
 		fmt.Println("Error hashing password")
 		return
 	}
 
 	user, err := repo.Queries.CreateUser(ctx, db.CreateUserParams{
-		Email:        strings.Trim(email, "\n"),
+		Email:        email,
 		PasswordHash: string(hashedPassword),
 		Username:     "admin",
 		Role:         string(roles.Admin),
