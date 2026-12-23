@@ -19,7 +19,7 @@ lets you do the few things each project allows, and nothing more.
 | Back up | Zip the declared folders, the env file and a database dump | Available |
 | Schedule | Cron jobs declared per project, with the last run and its output | Available |
 | Watch services | State, uptime, restarts, memory and CPU of each server's systemd services, read-only, with alerts when a starred one fails or keeps restarting. Restarting a service is a declared command | Available |
-| Connect AI assistants | An [MCP server](/docs/mcp/) in the hub, so Claude Code or Claude Desktop can read what the dashboard shows and, with an operator's token, run declared commands, start backups and rescan projects | Coming soon |
+| Connect AI assistants | An [MCP server](/docs/mcp/) in the hub, so Claude Code or Claude Desktop can read what the dashboard shows and, with an operator's token, run declared commands, start backups and rescan projects | Available |
 
 ## What it doesn't do
 

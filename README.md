@@ -39,6 +39,14 @@ It provides real-time monitoring, systemd service monitoring, alerting, and proj
 
 ---
 
+### 🤖 AI Assistants (MCP)
+- Connect Claude Code, Claude Desktop or another MCP client to the hub at `/mcp`, with a token from **Settings → API tokens**
+- Viewer tokens read what the dashboard shows. Operator tokens can also run declared commands, start backups and rescan projects
+- Admins see every call under **Settings → Audit log**
+- What the tools return goes to the AI provider: read [AI assistants](https://vpspilot.dev/docs/mcp/) first
+
+---
+
 ### 🚀 Projects Management
 - Each node can have multiple projects; each needs a `config.vpspilot.json` in its directory
 - Agents find these files under their project directories (`--projects-dir`, default `/var/www` and `/home`, 4 levels deep) and report them to the hub
@@ -116,7 +124,7 @@ The `database` and `s3` keys are the *names* of variables in `env_file`, so pass
 | **Deployment**     | Single executable |
 
 ### Architecture
-- **Operational DB**: Users, nodes, alerts, projects, command runs, backup runs
+- **Operational DB**: Users, nodes, alerts, projects, command runs, backup runs, API tokens, MCP audit log
 - **Timeseries DB**: Metrics data (CPU, Memory, Network stats)
 - **Embedded UI**: React app bundled into Go binary
 - **Agent channel**: TLS server that receives metrics from enrolled agents (default port `55001`)
@@ -450,7 +458,7 @@ ls server/cmd/app/dist/
 - [x] Multi-user support with roles
 - [x] Hub install script (Nginx or Apache, Let's Encrypt, systemd)
 - [x] Service monitoring (systemd units, alerts on failure)
-- [ ] MCP server for Claude Code and Claude Desktop
+- [x] MCP server for Claude Code and Claude Desktop
 - [ ] API documentation (Swagger)
 - [ ] Mobile app
 
@@ -483,6 +491,7 @@ This project is licensed under the [MIT License](LICENSE).
 
 - **Website**: https://vpspilot.dev
 - **Agent**: [agent/](agent/) · [protocol](docs/PROTOCOL.md)
+- **MCP server**: [design](docs/MCP.md)
 - **Issues**: https://github.com/sanda0/vps_pilot/issues
 - **Documentation**: [docs/](docs/)
 
