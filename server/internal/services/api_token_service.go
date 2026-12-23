@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 	"unicode"
@@ -21,6 +22,9 @@ import (
 var (
 	ErrApiTokenNotFound = errors.New("API token not found")
 	ErrApiTokenExists   = errors.New("you already have an API token with this name")
+	// ErrBadApiToken doesn't say whether the token is unknown, revoked or
+	// expired.
+	ErrBadApiToken = errors.New("invalid API token")
 )
 
 // ErrInvalidApiToken wraps a validation message for a new token's field.
@@ -33,7 +37,19 @@ const (
 	defaultApiTokenDays = 90
 	maxApiTokenDays     = 365
 	maxApiTokenName     = 64
+	// apiTokenTouchEvery limits how often a token's last use is written.
+	apiTokenTouchEvery = 60 // seconds
 )
+
+// ApiTokenUser is who a valid token acts as.
+type ApiTokenUser struct {
+	TokenID   int64
+	TokenName string
+	UserID    int64
+	Username  string
+	// Role is the lower of the token's role and the user's current one.
+	Role roles.Role
+}
 
 // ApiTokenService manages the tokens MCP clients sign in with; see
 // docs/MCP.md. Users see and revoke only their own.
@@ -41,6 +57,8 @@ type ApiTokenService interface {
 	List(userID int64) ([]dto.ApiTokenDto, error)
 	Create(userID int64, req dto.CreateApiTokenRequest) (*dto.CreatedApiTokenDto, error)
 	Revoke(userID, id int64) error
+	// Authenticate returns ErrBadApiToken unless token is valid now.
+	Authenticate(ctx context.Context, token string) (ApiTokenUser, error)
 }
 
 type apiTokenService struct {
@@ -142,4 +160,26 @@ func (s *apiTokenService) Revoke(userID, id int64) error {
 		return ErrApiTokenNotFound
 	}
 	return nil
+}
+
+func (s *apiTokenService) Authenticate(ctx context.Context, token string) (ApiTokenUser, error) {
+	if !strings.HasPrefix(token, apiTokenPrefix) {
+		return ApiTokenUser{}, ErrBadApiToken
+	}
+	t, err := s.repo.Queries.GetValidApiToken(ctx, agentauth.Hash(token))
+	if errors.Is(err, sql.ErrNoRows) {
+		return ApiTokenUser{}, ErrBadApiToken
+	}
+	if err != nil {
+		return ApiTokenUser{}, err
+	}
+	if time.Now().Unix()-t.LastUsedAt.Int64 >= apiTokenTouchEvery {
+		if err := s.repo.Queries.TouchApiToken(ctx, t.ID); err != nil {
+			log.Printf("record API token use: %v", err)
+		}
+	}
+	return ApiTokenUser{
+		TokenID: t.ID, TokenName: t.Name, UserID: t.UserID, Username: t.Username,
+		Role: roles.Lowest(roles.Role(t.Role), roles.Role(t.UserRole)),
+	}, nil
 }

@@ -8,6 +8,7 @@ import (
 
 	"github.com/sanda0/vps_pilot/internal/db"
 	"github.com/sanda0/vps_pilot/internal/dto"
+	"github.com/sanda0/vps_pilot/internal/roles"
 )
 
 // newApiTokens returns the service on a hub with users 1 (admin) and 2
@@ -75,4 +76,43 @@ func TestApiTokenCreate(t *testing.T) {
 	if list, err := s.List(2); err != nil || len(list) != 2 {
 		t.Errorf("List = %+v, %v, want the user's own 2", list, err)
 	}
+}
+
+func TestApiTokenAuthenticate(t *testing.T) {
+	s, repo := newApiTokens(t)
+	ctx := context.Background()
+	tok := mustCreateToken(t, s, 2, "laptop", "operator")
+
+	who, err := s.Authenticate(ctx, tok.Token)
+	want := ApiTokenUser{TokenID: tok.ID, TokenName: "laptop", UserID: 2, Username: "ops", Role: roles.Operator}
+	if err != nil || who != want {
+		t.Fatalf("Authenticate = %+v, %v, want %+v", who, err, want)
+	}
+	if list, _ := s.List(2); len(list) != 1 || list[0].LastUsedAt == nil {
+		t.Errorf("last use not recorded: %+v", list)
+	}
+
+	exec := func(query string) {
+		t.Helper()
+		if _, err := repo.OperationalDB.Exec(query); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for userRole, want := range map[string]roles.Role{"viewer": roles.Viewer, "admin": roles.Operator} {
+		exec(`UPDATE users SET role = '` + userRole + `' WHERE id = 2`)
+		if who, err := s.Authenticate(ctx, tok.Token); err != nil || who.Role != want {
+			t.Errorf("user is %s: role = %q, %v, want %q", userRole, who.Role, err, want)
+		}
+	}
+
+	refused := func(why, token string) {
+		t.Helper()
+		if _, err := s.Authenticate(ctx, token); !errors.Is(err, ErrBadApiToken) {
+			t.Errorf("%s: err = %v, want ErrBadApiToken", why, err)
+		}
+	}
+	refused("empty", "")
+	refused("unknown", tok.Token+"x")
+	exec(`UPDATE api_tokens SET expires_at = strftime('%s', 'now') - 1`)
+	refused("expired", tok.Token)
 }
