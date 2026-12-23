@@ -3,9 +3,11 @@ package app
 import (
 	"bytes"
 	"log"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/gin-gonic/gin"
 	"github.com/sanda0/vps_pilot/internal/utils"
 )
 
@@ -41,5 +43,24 @@ func TestWarnTokenConfigSilentWhenSet(t *testing.T) {
 	utils.WarnTokenConfig()
 	if buf.Len() > 0 {
 		t.Errorf("WarnTokenConfig logged with valid config: %q", buf.String())
+	}
+}
+
+// Unknown pages get the dashboard, but not paths whose clients expect JSON.
+func TestUnknownPaths(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	serveEmbeddedFiles(r)
+	for path, want := range map[string]int{
+		"/nodes/1": 200,
+		"/.well-known/oauth-protected-resource/mcp": 404,
+		"/.well-known/oauth-authorization-server":   404,
+		"/api/v1/nope": 404,
+	} {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if w.Code != want {
+			t.Errorf("GET %s = %d, want %d", path, w.Code, want)
+		}
 	}
 }

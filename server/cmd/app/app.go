@@ -211,6 +211,12 @@ func serveEmbeddedFiles(router *gin.Engine) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "API endpoint not found"})
 			return
 		}
+		// Clients look here for metadata, such as MCP clients for OAuth
+		// (which /mcp doesn't use), and would try to read the page as JSON.
+		if strings.HasPrefix(c.Request.URL.Path, "/.well-known/") {
+			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
+			return
+		}
 
 		// Serve index.html for all other routes (SPA)
 		data, err := fs.ReadFile(distFS, "index.html")
