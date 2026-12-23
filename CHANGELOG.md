@@ -6,6 +6,8 @@ User-facing changes to VPS Pilot. The format follows
 
 ## Unreleased
 
+## v0.9.0 - 2026-12-23
+
 ### Upgrade notes
 - Every user now sees **Settings**, where they can create API tokens with at
   most their own role. Users, Notifications and the audit log stay
