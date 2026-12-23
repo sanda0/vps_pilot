@@ -11,15 +11,20 @@ const (
 	retentionDays    = 7
 	cleanupInterval  = 1 * time.Hour
 	retentionSeconds = retentionDays * 24 * 60 * 60
+
+	// mcpCallRetentionDays is how long the MCP audit log is kept.
+	mcpCallRetentionDays = 90
 )
 
-// StartRetentionPolicyService starts a background service that deletes old time-series data
-func StartRetentionPolicyService(ctx context.Context, timeseriesDB *sql.DB) {
+// StartRetentionPolicyService starts a background service that deletes old
+// time-series data and MCP audit log entries
+func StartRetentionPolicyService(ctx context.Context, repo *Repo) {
 	ticker := time.NewTicker(cleanupInterval)
 	defer ticker.Stop()
 
 	// Run immediately on startup
-	runRetentionCleanup(timeseriesDB)
+	runRetentionCleanup(repo.TimeseriesDB)
+	trimMcpCalls(ctx, repo.Queries)
 
 	for {
 		select {
@@ -27,7 +32,8 @@ func StartRetentionPolicyService(ctx context.Context, timeseriesDB *sql.DB) {
 			log.Println("Retention policy service stopped")
 			return
 		case <-ticker.C:
-			runRetentionCleanup(timeseriesDB)
+			runRetentionCleanup(repo.TimeseriesDB)
+			trimMcpCalls(ctx, repo.Queries)
 		}
 	}
 }
@@ -75,4 +81,14 @@ func runRetentionCleanup(db *sql.DB) {
 	// if err != nil {
 	// 	log.Printf("Error running VACUUM: %v\n", err)
 	// }
+}
+
+// trimMcpCalls deletes MCP audit log entries older than mcpCallRetentionDays
+func trimMcpCalls(ctx context.Context, q *Queries) {
+	n, err := q.DeleteMcpCallsBefore(ctx, time.Now().AddDate(0, 0, -mcpCallRetentionDays).Unix())
+	if err != nil {
+		log.Printf("Error cleaning mcp_calls: %v\n", err)
+	} else if n > 0 {
+		log.Printf("Retention cleanup: Deleted %d rows from mcp_calls\n", n)
+	}
 }

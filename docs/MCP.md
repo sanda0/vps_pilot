@@ -71,7 +71,7 @@ Every tool call made with a valid token is recorded, including refused and faile
 | Result | `ok`, `refused` or `error`, with the error message |
 | Time and duration | |
 
-Tool output is not stored in the audit log. Requests without a valid token go to the hub's own log instead, so that nobody can fill the database without signing in. Old entries are trimmed automatically. Admins read the audit log in the dashboard.
+Tool output is not stored in the audit log. Requests without a valid token go to the hub's own log instead, so that nobody can fill the database without signing in. Entries are kept for 90 days. Admins read the audit log in the dashboard.
 
 Command runs and backups started through MCP also appear in the project's history, under the token's user.
 

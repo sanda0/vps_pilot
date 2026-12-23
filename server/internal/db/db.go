@@ -90,6 +90,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.deleteExpiredJoinTokensStmt, err = db.PrepareContext(ctx, deleteExpiredJoinTokens); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteExpiredJoinTokens: %w", err)
 	}
+	if q.deleteMcpCallsBeforeStmt, err = db.PrepareContext(ctx, deleteMcpCallsBefore); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteMcpCallsBefore: %w", err)
+	}
 	if q.deleteMissingNodeServicesStmt, err = db.PrepareContext(ctx, deleteMissingNodeServices); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteMissingNodeServices: %w", err)
 	}
@@ -191,6 +194,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.insertDiskStatStmt, err = db.PrepareContext(ctx, insertDiskStat); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertDiskStat: %w", err)
+	}
+	if q.insertMcpCallStmt, err = db.PrepareContext(ctx, insertMcpCall); err != nil {
+		return nil, fmt.Errorf("error preparing query InsertMcpCall: %w", err)
 	}
 	if q.insertNetStatsStmt, err = db.PrepareContext(ctx, insertNetStats); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertNetStats: %w", err)
@@ -421,6 +427,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing deleteExpiredJoinTokensStmt: %w", cerr)
 		}
 	}
+	if q.deleteMcpCallsBeforeStmt != nil {
+		if cerr := q.deleteMcpCallsBeforeStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteMcpCallsBeforeStmt: %w", cerr)
+		}
+	}
 	if q.deleteMissingNodeServicesStmt != nil {
 		if cerr := q.deleteMissingNodeServicesStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteMissingNodeServicesStmt: %w", cerr)
@@ -589,6 +600,11 @@ func (q *Queries) Close() error {
 	if q.insertDiskStatStmt != nil {
 		if cerr := q.insertDiskStatStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertDiskStatStmt: %w", cerr)
+		}
+	}
+	if q.insertMcpCallStmt != nil {
+		if cerr := q.insertMcpCallStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing insertMcpCallStmt: %w", cerr)
 		}
 	}
 	if q.insertNetStatsStmt != nil {
@@ -842,6 +858,7 @@ type Queries struct {
 	deleteApiTokenStmt                      *sql.Stmt
 	deleteApiTokensByUserStmt               *sql.Stmt
 	deleteExpiredJoinTokensStmt             *sql.Stmt
+	deleteMcpCallsBeforeStmt                *sql.Stmt
 	deleteMissingNodeServicesStmt           *sql.Stmt
 	deleteNodeStmt                          *sql.Stmt
 	deleteNodeProjectPathStmt               *sql.Stmt
@@ -876,6 +893,7 @@ type Queries struct {
 	getValidApiTokenStmt                    *sql.Stmt
 	insertCronRunStmt                       *sql.Stmt
 	insertDiskStatStmt                      *sql.Stmt
+	insertMcpCallStmt                       *sql.Stmt
 	insertNetStatsStmt                      *sql.Stmt
 	insertSystemStatsStmt                   *sql.Stmt
 	listApiTokensByUserStmt                 *sql.Stmt
@@ -942,6 +960,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		deleteApiTokenStmt:                      q.deleteApiTokenStmt,
 		deleteApiTokensByUserStmt:               q.deleteApiTokensByUserStmt,
 		deleteExpiredJoinTokensStmt:             q.deleteExpiredJoinTokensStmt,
+		deleteMcpCallsBeforeStmt:                q.deleteMcpCallsBeforeStmt,
 		deleteMissingNodeServicesStmt:           q.deleteMissingNodeServicesStmt,
 		deleteNodeStmt:                          q.deleteNodeStmt,
 		deleteNodeProjectPathStmt:               q.deleteNodeProjectPathStmt,
@@ -976,6 +995,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		getValidApiTokenStmt:                    q.getValidApiTokenStmt,
 		insertCronRunStmt:                       q.insertCronRunStmt,
 		insertDiskStatStmt:                      q.insertDiskStatStmt,
+		insertMcpCallStmt:                       q.insertMcpCallStmt,
 		insertNetStatsStmt:                      q.insertNetStatsStmt,
 		insertSystemStatsStmt:                   q.insertSystemStatsStmt,
 		listApiTokensByUserStmt:                 q.listApiTokensByUserStmt,

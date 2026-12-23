@@ -94,7 +94,7 @@ func main() {
 	repo := db.NewRepo(operationalDB, timeseriesDB)
 
 	//start retention policy service
-	go db.StartRetentionPolicyService(ctx, timeseriesDB)
+	go db.StartRetentionPolicyService(ctx, repo)
 
 	if *createSuperuser {
 		cli.CreateSuperuser(ctx, repo)
