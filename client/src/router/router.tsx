@@ -13,6 +13,7 @@ import ProjectsListPage from "@/pages/projects";
 import ProjectDetailsPage from "@/pages/projects/[id]";
 import UsersPage from "@/pages/users";
 import NotificationsPage from "@/pages/notifications";
+import ApiTokensPage from "@/pages/api-tokens";
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -34,6 +35,7 @@ const router = createBrowserRouter(
           ></Route>
           <Route path="users" element={<UsersPage></UsersPage>}></Route>
           <Route path="notifications" element={<NotificationsPage></NotificationsPage>}></Route>
+          <Route path="api-tokens" element={<ApiTokensPage></ApiTokensPage>}></Route>
         </Route>
       </Route>
     </Route>,
