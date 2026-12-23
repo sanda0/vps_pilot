@@ -19,6 +19,7 @@ lets you do the few things each project allows, and nothing more.
 | Back up | Zip the declared folders, the env file and a database dump | Available |
 | Schedule | Cron jobs declared per project, with the last run and its output | Available |
 | Watch services | State, uptime, restarts, memory and CPU of each server's systemd services, read-only, with alerts when a starred one fails or keeps restarting. Restarting a service is a declared command | Available |
+| Connect AI assistants | An [MCP server](/docs/mcp/) in the hub, so Claude Code or Claude Desktop can read what the dashboard shows and, with an operator's token, run declared commands, start backups and rescan projects | Coming soon |
 
 ## What it doesn't do
 
@@ -43,7 +44,9 @@ everything else, plain SSH.
    enroll with a one-time join token and connect over TLS.
 3. **Nodes are identified by agent ID, not IP.**
 4. **Keep it light.** One hub binary, SQLite, no external services required.
-5. The agent lives in `agent/` and is written in Rust. The hub and the agent
+5. **MCP tools never do more than the dashboard.** Each call uses a user's API
+   token, is limited by that user's role and is written to the audit log.
+6. The agent lives in `agent/` and is written in Rust. The hub and the agent
    talk over the [agent protocol](/docs/protocol/).
 
 The same rules are in

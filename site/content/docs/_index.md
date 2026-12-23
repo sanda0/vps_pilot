@@ -54,7 +54,8 @@ cloud account.
   without losing its history, or revoke its key.
 
 {{< callout soon >}}
-An MCP server for Claude Code and Claude Desktop is planned.
+An [MCP server](/docs/mcp/) for Claude Code and Claude Desktop comes with
+v0.9.0.
 {{< /callout >}}
 
 ## The rule that shapes everything
@@ -83,5 +84,6 @@ not. To help build it, read
 - [Agent](/docs/agent/): flags, environment variables and exit codes.
 - [Configuration](/docs/configuration/): the `.env` file and the hub's
   command-line flags.
+- [AI assistants](/docs/mcp/): connect Claude Code or Claude Desktop.
 - [Security](/docs/security/): how agents authenticate and what a hub can do.
 - [Scope](/docs/scope/): what VPS Pilot will and won't do.
