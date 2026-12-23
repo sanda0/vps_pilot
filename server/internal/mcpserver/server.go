@@ -55,7 +55,8 @@ func addTool[In, Out any](s *Server, min roles.Role, t *mcp.Tool, h mcp.ToolHand
 
 // Services is what the tools read from.
 type Services struct {
-	Nodes services.NodeService
+	Nodes  services.NodeService
+	Alerts services.AlertService
 }
 
 // New returns the server with all its tools.
@@ -63,6 +64,7 @@ func New(version string, tokens services.ApiTokenService, audit services.McpAudi
 	s := newServer(version, tokens, audit)
 	addNodeTools(s, svc.Nodes)
 	addMetricsTool(s, svc.Nodes)
+	addAlertsTool(s, svc.Nodes, svc.Alerts)
 	return s
 }
 
