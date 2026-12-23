@@ -2,7 +2,7 @@
 title: AI assistants (MCP)
 linkTitle: AI assistants
 weight: 47
-description: Connect Claude Code, Claude Desktop or another MCP client to the hub, choose what it may do, and see every call it made.
+description: Connect Claude Code, Claude Desktop, Claude on the web or another MCP client to the hub, choose what it may do, and see every call it made.
 ---
 
 The hub speaks the [Model Context Protocol](https://modelcontextprotocol.io)
@@ -22,7 +22,7 @@ projects hold data you can't share. Read [Stay safe](#stay-safe) first.
 
 You need hub v0.9.0 or later, and the machine running the assistant must be
 able to reach it. It doesn't have to be public: a VPN or an SSH tunnel works
-too. Use HTTPS, because anyone who can read plain HTTP traffic can copy the
+too, except for [Claude on the web](#claude-on-the-web). Use HTTPS, because anyone who can read plain HTTP traffic can copy the
 token. Nginx and Apache as the [install script](/docs/install/) sets them up
 need no extra configuration.
 
@@ -52,8 +52,9 @@ connected.
 
 Claude Desktop connects through the
 [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) bridge, which needs
-Node.js. Open **Settings → Developer → Edit Config**, add the server, and
-restart the app:
+Node.js. Open **Settings → Desktop app → Extensions → Edit config** (in older
+versions **Settings → Developer → Edit Config**), add the server, then quit
+the app completely and start it again:
 
 ```json
 {
@@ -75,6 +76,32 @@ restart the app:
 
 If the hub is on plain HTTP and not on the same machine, `mcp-remote` also
 needs `"--allow-http"` at the end of `args`.
+
+### Claude on the web
+
+A custom connector works in Claude in the browser, on your phone and in the
+desktop app. Claude calls the hub from Anthropic's servers, not from your
+computer, so the hub must be reachable from the internet at a domain with
+HTTPS on port 443, as `install-hub.sh --domain` sets it up. `localhost`, a VPN
+or an address with a port such as `:8080` doesn't work.
+
+1. On Claude's [connectors page](https://claude.ai/customize/connectors),
+   choose **Add → Add custom connector**.
+2. Enter `https://vps.example.com/mcp` and choose **Continue**.
+3. As the **Sign-in method**, choose **API key** and paste the token. Under
+   **Send as**, choose **Authorization: Bearer**.
+4. Choose **Add**. In a chat, turn the connector on under **+ → Connectors**.
+
+The token is stored in your Claude account, so a viewer token is the safer
+choice. On a Team or Enterprise plan an owner adds the connector, and everyone
+who uses it shares its token: they all get its role, and the audit log shows
+them as the token's user. Claude's menus may change; Anthropic's
+[help page](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
+has the current steps.
+
+If a firewall protects the hub, allow
+[Anthropic's IP addresses](https://platform.claude.com/docs/en/api/ip-addresses)
+on port 443.
 
 ### Other clients
 
@@ -145,7 +172,8 @@ under the token's user.
   include the full command as written in `config.vpspilot.json`. Read
   passwords from an env file instead.
 - **Protect the token.** Claude Code and Claude Desktop keep it in a
-  configuration file on your machine. Revoke it if the machine is lost.
+  configuration file on your machine, and a custom connector in your Claude
+  account. Revoke it if either is lost.
 
 ## Troubleshooting
 
@@ -154,4 +182,5 @@ under the token's user.
 | `401` | The token is wrong, expired or revoked, or the header is missing. |
 | "needs the operator role" | The token is a viewer's, or its user is one now. |
 | "node is offline" | The agent isn't connected. Logs and actions need it; the other read tools return what the hub has stored. |
+| Claude on the web can't connect | The hub isn't public, or not on HTTPS port 443: see [Claude on the web](#claude-on-the-web). |
 | `mcp-remote` refuses the address | The hub is on plain HTTP: see [Claude Desktop](#claude-desktop). |

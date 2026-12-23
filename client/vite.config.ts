@@ -13,7 +13,8 @@ export default defineConfig({
   server: {
     // Dev only: forward API, WebSocket and MCP calls to the hub (make dev sets HUB_PORT).
     proxy: {
-      "/api": {
+      // With the slash, so the /api-tokens page isn't forwarded.
+      "/api/": {
         target: `http://127.0.0.1:${process.env.HUB_PORT ?? "8080"}`,
         ws: true,
       },

@@ -22,7 +22,8 @@ User-facing changes to VPS Pilot. The format follows
   [AI assistants](https://vpspilot.dev/docs/mcp/) before connecting one: what
   the tools return goes to the AI provider.
 - **Settings → API tokens**: create, list and revoke your own tokens, with a
-  role and an expiry, and copy the setup for your client. Resetting a user's
+  role and an expiry, and copy the setup for Claude Code, Claude Desktop,
+  Claude on the web or another client. Resetting a user's
   password deletes their tokens. The API behind it is `/api/v1/tokens`.
 - **Settings → Audit log**, for admins: every tool call an assistant made, with
   its user, token, arguments and result, kept for 90 days. The API behind it

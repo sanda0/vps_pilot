@@ -100,7 +100,9 @@ Claude Desktop, through the [`mcp-remote`](https://www.npmjs.com/package/mcp-rem
 
 On plain HTTP to another machine, `mcp-remote` also needs `--allow-http`.
 
-Both keep the token in a file on that machine. Use a separate token for each machine, so one can be revoked alone.
+Claude on the web, on phones and in the desktop app: a custom connector for `https://hub.example.com/mcp`, with the token as its API key, sent as `Authorization: Bearer`. Anthropic's servers make the requests, so the hub must be public, with HTTPS on port 443.
+
+Claude Code and Claude Desktop keep the token in a file on that machine; a connector keeps it in the Claude account. Use a separate token for each machine, so one can be revoked alone.
 
 ## Risks
 
