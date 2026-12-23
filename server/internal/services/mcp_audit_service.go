@@ -3,11 +3,13 @@ package services
 import (
 	"context"
 	"database/sql"
+	"math"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/sanda0/vps_pilot/internal/db"
+	"github.com/sanda0/vps_pilot/internal/dto"
 )
 
 // Results of an MCP tool call, as stored in mcp_calls.result.
@@ -38,6 +40,8 @@ type McpCall struct {
 // Old entries are trimmed by the db package's retention service.
 type McpAuditService interface {
 	Record(call McpCall) error
+	// List returns recorded calls, newest first.
+	List(filter dto.McpCallFilter) (dto.McpCallPage, error)
 }
 
 type mcpAuditService struct {
@@ -62,6 +66,29 @@ func (s *mcpAuditService) Record(call McpCall) error {
 		Error:      shorten(call.Error, maxMcpError),
 		DurationMs: call.Duration.Milliseconds(),
 	})
+}
+
+func (s *mcpAuditService) List(f dto.McpCallFilter) (dto.McpCallPage, error) {
+	before := f.Before
+	if before <= 0 {
+		before = math.MaxInt64
+	}
+	// One more than asked for tells whether there is a next page.
+	rows, err := s.repo.Queries.ListMcpCalls(s.ctx, db.ListMcpCallsParams{
+		Before: before, Username: f.Username, Tool: f.Tool, Result: f.Result, Limit: f.Limit + 1,
+	})
+	if err != nil {
+		return dto.McpCallPage{}, err
+	}
+	page := dto.McpCallPage{Calls: make([]dto.McpCallDto, 0, len(rows))}
+	for i, r := range rows {
+		if int64(i) == f.Limit {
+			page.Next = &page.Calls[i-1].ID
+			break
+		}
+		page.Calls = append(page.Calls, dto.NewMcpCallDto(r))
+	}
+	return page, nil
 }
 
 // shorten cuts s to at most max bytes of valid UTF-8, plus "…" if it was cut.
