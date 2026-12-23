@@ -1,0 +1,47 @@
+{
+  "manifest_version": "0.3",
+  "name": "vps-pilot",
+  "display_name": "VPS Pilot",
+  "version": "0.0.0",
+  "description": "Ask about your servers, and run the commands your projects declare, through your own VPS Pilot hub.",
+  "long_description": "Connects Claude Desktop to your self-hosted [VPS Pilot](https://vpspilot.dev) hub, v0.9.0 or later.\n\nYou need an API token from **Settings → API tokens** in the dashboard. A viewer token only reads. An operator token can also run declared commands, start backups and rescan projects.\n\nWhat the tools return, including logs and command output, goes to Claude. Read [Stay safe](https://vpspilot.dev/docs/mcp/#stay-safe) first.",
+  "author": { "name": "VPS Pilot", "url": "https://vpspilot.dev" },
+  "repository": { "type": "git", "url": "https://github.com/sanda0/vps_pilot" },
+  "homepage": "https://vpspilot.dev",
+  "documentation": "https://vpspilot.dev/docs/mcp/",
+  "support": "https://github.com/sanda0/vps_pilot/issues",
+  "license": "MIT",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"],
+      "env": {
+        "VPS_PILOT_URL": "${user_config.hub_url}",
+        "VPS_PILOT_TOKEN": "${user_config.api_token}"
+      }
+    }
+  },
+  "tools_generated": true,
+  "user_config": {
+    "hub_url": {
+      "type": "string",
+      "title": "Hub address",
+      "description": "Where you open the dashboard, for example https://vps.example.com",
+      "required": true
+    },
+    "api_token": {
+      "type": "string",
+      "title": "API token",
+      "description": "From Settings → API tokens in the dashboard. It starts with vpspat_",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "node": ">=18.0.0" }
+  }
+}
