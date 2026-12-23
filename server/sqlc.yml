@@ -14,3 +14,5 @@ sql:
             go_struct_tag: 'json:"-"'
           - column: "agent_join_tokens.token_hash"
             go_struct_tag: 'json:"-"'
+          - column: "api_tokens.token_hash"
+            go_struct_tag: 'json:"-"'

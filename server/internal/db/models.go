@@ -35,6 +35,17 @@ type Alert struct {
 	UpdatedAt        int64           `json:"updated_at"`
 }
 
+type ApiToken struct {
+	ID         int64         `json:"id"`
+	UserID     int64         `json:"user_id"`
+	Name       string        `json:"name"`
+	TokenHash  string        `json:"-"`
+	Role       string        `json:"role"`
+	ExpiresAt  sql.NullInt64 `json:"expires_at"`
+	LastUsedAt sql.NullInt64 `json:"last_used_at"`
+	CreatedAt  int64         `json:"created_at"`
+}
+
 type BackupRun struct {
 	ID           string        `json:"id"`
 	NodeID       int64         `json:"node_id"`

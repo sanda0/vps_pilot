@@ -160,8 +160,9 @@ func (s *userManagementService) Delete(actorID, id int64) error {
 	return nil
 }
 
-// ResetPassword sets a new password and ends every session the user has, so
-// a reset also locks out anyone holding a stolen session.
+// ResetPassword sets a new password, ends every session the user has and
+// deletes their API tokens, so a reset also locks out anyone holding a stolen
+// session or a token made with one.
 func (s *userManagementService) ResetPassword(id int64, password string) error {
 	if err := checkPassword(password); err != nil {
 		return err
@@ -170,12 +171,21 @@ func (s *userManagementService) ResetPassword(id int64, password string) error {
 	if err != nil {
 		return err
 	}
-	n, err := s.repo.Queries.UpdateUserPassword(s.ctx, db.UpdateUserPasswordParams{PasswordHash: string(hash), ID: id})
+	tx, err := s.repo.OperationalDB.BeginTx(s.ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	q := s.repo.Queries.WithTx(tx)
+	n, err := q.UpdateUserPassword(s.ctx, db.UpdateUserPasswordParams{PasswordHash: string(hash), ID: id})
 	if err != nil {
 		return err
 	}
 	if n == 0 {
 		return ErrUserNotFound
 	}
-	return nil
+	if _, err := q.DeleteApiTokensByUser(s.ctx, id); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
