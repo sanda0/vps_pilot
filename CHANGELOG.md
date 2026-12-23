@@ -6,10 +6,20 @@ User-facing changes to VPS Pilot. The format follows
 
 ## Unreleased
 
+## v0.9.1 - 2026-12-23
+
+A security fix for hubs that run without their own `TOKEN_SECRET`, in every
+release up to v0.9.0. Hubs set up with the install script or Docker Compose
+have their own secret and aren't affected.
+
 ### Upgrade notes
 - If `TOKEN_SECRET` is empty, or still an example value from the docs,
-  everyone has to log in again once after the upgrade. Hubs set up with the
-  install script or Docker Compose have their own secret and aren't affected.
+  upgrade the hub now. Everyone has to log in again once.
+- If such a hub could be reached by people you don't trust, also check
+  **Settings** for users and notification destinations you don't recognize,
+  the audit log, and the command history of your projects. API tokens keep
+  working after the upgrade: each user should revoke any they didn't create.
+- Agents don't need an upgrade.
 
 ### Security
 - An empty `TOKEN_SECRET` no longer falls back to a default from the source
