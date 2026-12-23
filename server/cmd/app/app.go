@@ -60,6 +60,8 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 	serviceHandler := handlers.NewServiceHandler(serviceService)
 	apiTokenService := services.NewApiTokenService(ctx, repo)
 	apiTokenHandler := handlers.NewApiTokenHandler(apiTokenService)
+	mcpAuditService := services.NewMcpAuditService(ctx, repo)
+	mcpCallHandler := handlers.NewMcpCallHandler(mcpAuditService)
 	notificationHandler := handlers.NewNotificationHandler(services.NewNotificationService(ctx, repo, tcpserver.Notifier{}))
 
 	server := gin.Default()
@@ -148,6 +150,7 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 			tokens.POST("", apiTokenHandler.Create)
 			tokens.DELETE("/:id", apiTokenHandler.Revoke)
 		}
+		dashboard.GET("/mcp-calls", admin, mcpCallHandler.List)
 		users := dashboard.Group("/users", admin)
 		{
 			users.GET("", usersHandler.List)
@@ -167,7 +170,7 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 	}
 
 	// MCP for AI assistants: signs in with API tokens, not sessions.
-	mcpServer := mcpserver.New(enroll.Version, apiTokenService, services.NewMcpAuditService(ctx, repo), mcpserver.Services{
+	mcpServer := mcpserver.New(enroll.Version, apiTokenService, mcpAuditService, mcpserver.Services{
 		Nodes:    nodeService,
 		Alerts:   alertService,
 		Services: serviceService,

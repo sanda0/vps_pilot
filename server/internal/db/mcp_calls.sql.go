@@ -51,3 +51,63 @@ func (q *Queries) InsertMcpCall(ctx context.Context, arg InsertMcpCallParams) er
 	)
 	return err
 }
+
+const listMcpCalls = `-- name: ListMcpCalls :many
+SELECT id, user_id, username, token_name, tool, arguments, result, error, duration_ms, created_at FROM mcp_calls
+WHERE id < ?1
+  AND (CAST(?2 AS TEXT) = '' OR username = ?2)
+  AND (CAST(?3 AS TEXT) = '' OR tool = ?3)
+  AND (CAST(?4 AS TEXT) = '' OR result = ?4)
+ORDER BY id DESC
+LIMIT ?5
+`
+
+type ListMcpCallsParams struct {
+	Before   int64  `json:"before"`
+	Username string `json:"username"`
+	Tool     string `json:"tool"`
+	Result   string `json:"result"`
+	Limit    int64  `json:"limit"`
+}
+
+// Newest first. Pages by id, so calls made meanwhile don't shift the pages.
+// An empty filter matches everything.
+func (q *Queries) ListMcpCalls(ctx context.Context, arg ListMcpCallsParams) ([]McpCall, error) {
+	rows, err := q.query(ctx, q.listMcpCallsStmt, listMcpCalls,
+		arg.Before,
+		arg.Username,
+		arg.Tool,
+		arg.Result,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []McpCall
+	for rows.Next() {
+		var i McpCall
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Username,
+			&i.TokenName,
+			&i.Tool,
+			&i.Arguments,
+			&i.Result,
+			&i.Error,
+			&i.DurationMs,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
