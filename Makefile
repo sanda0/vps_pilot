@@ -13,7 +13,7 @@ export HUB_PORT
 
 .DEFAULT_GOAL := help
 .PHONY: help dev hub ui agent agent-reset install superuser migrate sqlc \
-        test lint fmt build clean site-dev site-build ensure-dist ensure-bun
+        test lint fmt build clean extension site-dev site-build ensure-dist ensure-bun
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -53,10 +53,11 @@ migrate: ## Apply database migrations
 sqlc: ## Regenerate Go code from SQL queries
 	cd server && $(SQLC) generate
 
-test: ensure-dist ensure-bun ## Run hub and agent tests, type-check the dashboard
+test: ensure-dist ensure-bun ## Run hub, agent and extension tests, type-check the dashboard
 	cd server && go test -race ./...
 	cd agent && cargo test
 	cd client && bun run build
+	node --test extension/test/*.test.js
 
 lint: ensure-dist ensure-bun ## go vet, rustfmt check, clippy, eslint
 	cd server && go vet ./...
@@ -69,6 +70,9 @@ fmt: ## Format Go and Rust code
 
 build: ensure-bun ## Production build: hub with embedded UI + agent
 	./build.sh
+
+extension: ## Pack the Claude Desktop extension into extension/vps-pilot.mcpb
+	extension/build.sh dev extension/vps-pilot.mcpb
 
 site-dev: ## Preview the website (site/) with Hugo on http://localhost:1313
 	hugo server -s site --disableFastRender

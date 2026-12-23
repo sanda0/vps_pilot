@@ -56,6 +56,17 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
 
+  extension:
+    name: Claude Desktop extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18 # the oldest the manifest allows
+      - run: node --test extension/test/*.test.js
+      - run: extension/build.sh dev vps-pilot.mcpb
+
   docker:
     name: Hub image (Docker)
     runs-on: ubuntu-latest

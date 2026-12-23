@@ -128,9 +128,27 @@ jobs:
             ${{ env.ASSET_PATH }}
             deb/*.deb
 
+  # The file name has no version, so releases/latest/download/vps-pilot.mcpb
+  # always works.
+  extension:
+    name: Build Claude Desktop extension
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Pack
+        run: extension/build.sh "${{ github.ref_name }}" vps-pilot.mcpb
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vps-pilot-extension
+          path: vps-pilot.mcpb
+
   release:
     name: Create Release
-    needs: [build, agent]
+    needs: [build, agent, extension]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -150,7 +168,7 @@ jobs:
       - name: Checksums
         run: |
           mkdir dist
-          find artifacts -type f \( -name '*.tar.gz' -o -name '*.deb' \) -exec mv {} dist/ \;
+          find artifacts -type f \( -name '*.tar.gz' -o -name '*.deb' -o -name '*.mcpb' \) -exec mv {} dist/ \;
           cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
 
       - name: Create Release
