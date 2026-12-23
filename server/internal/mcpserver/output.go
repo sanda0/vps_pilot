@@ -29,8 +29,8 @@ const (
 	maxHistory     = 100
 )
 
-// historyLimit returns how many entries to list; 0 asks for the default.
-func historyLimit(n, def, max int64) int64 {
+// clampLimit returns how much to list or read; 0 asks for the default.
+func clampLimit(n, def, max int64) int64 {
 	if n <= 0 {
 		return def
 	}

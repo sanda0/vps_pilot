@@ -73,7 +73,7 @@ func addCommandRunTools(s *Server, runs services.CommandRunService) {
 	addTool(s, roles.Viewer, readOnly("list_command_runs", "List command runs",
 		"List the commands started from VPS Pilot in a project, newest first. Scheduled runs are in list_cron_runs."),
 		func(_ context.Context, _ *mcp.CallToolRequest, in historyInput) (*mcp.CallToolResult, commandRunList, error) {
-			rows, err := runs.ListByProject(in.ProjectID, historyLimit(in.Limit, defaultHistory, maxHistory), 0)
+			rows, err := runs.ListByProject(in.ProjectID, clampLimit(in.Limit, defaultHistory, maxHistory), 0)
 			if err != nil {
 				return nil, commandRunList{}, projectError("list command runs", err)
 			}
