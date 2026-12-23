@@ -88,7 +88,9 @@ func main() {
 	go db.StartRetentionPolicyService(ctx, repo)
 
 	if *createSuperuser {
-		cli.CreateSuperuser(ctx, repo)
+		if err := cli.CreateSuperuser(ctx, repo); err != nil {
+			log.Fatal("Couldn't create the superuser: ", err)
+		}
 		return
 	}
 

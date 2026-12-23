@@ -6,8 +6,9 @@ import (
 	"os"
 
 	"github.com/sanda0/vps_pilot/internal/db"
+	"github.com/sanda0/vps_pilot/internal/dto"
 	"github.com/sanda0/vps_pilot/internal/roles"
-	"github.com/sanda0/vps_pilot/internal/utils"
+	"github.com/sanda0/vps_pilot/internal/services"
 )
 
 func RunMigrations(dbPath string) error {
@@ -30,31 +31,20 @@ func RunMigrations(dbPath string) error {
 	return nil
 }
 
-func CreateSuperuser(ctx context.Context, repo *db.Repo) {
-
+// CreateSuperuser asks for an email and a password and adds an admin, with the
+// same checks as adding a user in the dashboard.
+func CreateSuperuser(ctx context.Context, repo *db.Repo) error {
 	email, password, err := askSuperuser(os.Stdin)
 	if err != nil {
-		fmt.Println("Error reading the email and password:", err)
-		return
+		return fmt.Errorf("read the email and password: %w", err)
 	}
-
-	hashedPassword, err := utils.HashString(password)
-	if err != nil {
-		fmt.Println("Error hashing password")
-		return
-	}
-
-	user, err := repo.Queries.CreateUser(ctx, db.CreateUserParams{
-		Email:        email,
-		PasswordHash: string(hashedPassword),
-		Username:     "admin",
-		Role:         string(roles.Admin),
+	user, err := services.NewUserManagementService(ctx, repo).Create(dto.CreateUserRequest{
+		Username: "admin", Email: email, Password: password, Role: string(roles.Admin),
 	})
 	if err != nil {
-		fmt.Println("Error creating user")
-		return
+		return err
 	}
-
+	// install-hub.sh looks for this line.
 	fmt.Println("User created with id: ", user.ID)
-
+	return nil
 }
