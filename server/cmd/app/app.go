@@ -172,6 +172,7 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 		Alerts:   alertService,
 		Services: serviceService,
 		Projects: projectService,
+		Runs:     commandRunService,
 		Cron:     cronService,
 	})
 	server.Any("/mcp", gin.WrapH(mcpServer.Handler()))

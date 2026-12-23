@@ -22,6 +22,7 @@ func newProjectHub(t *testing.T) (*testHub, func(tool string, args any, want str
 		'[{"command":"build","schedule":"@daily"}]')`)
 	nodes, cron := services.NewNodeService(ctx, h.repo, services.AgentEnrollment{}), services.NewCronService(ctx, h.repo)
 	addProjectTools(h.Server, nodes, services.NewProjectService(h.repo, ctx), cron)
+	addCommandRunTools(h.Server, services.NewCommandRunService(ctx, h.repo, nil))
 	s := h.connect(t, h.token(t, "viewer"))
 	return h, func(tool string, args any, want string, wantFailed bool) {
 		t.Helper()
@@ -47,4 +48,24 @@ func TestProjectTools(t *testing.T) {
 		`"cron":[{"command":"build","last_exit_code":2,"last_run_at":"2026-12-23T10:12:34Z","last_status":"exited","schedule":"@daily"}],`+
 		`"id":"p1","log_folders":["logs"],"name":"shop","node_id":1,"node_name":"web","path":"/srv/shop","tech":["go"]}`, false)
 	expect("get_project", projectInput{"nope"}, noProject, true)
+}
+
+func TestCommandRunTools(t *testing.T) {
+	h, expect := newProjectHub(t)
+	expect("list_command_runs", historyInput{ProjectID: "p1"}, `{"runs":[]}`, false)
+	expect("list_command_runs", historyInput{ProjectID: "nope"}, noProject, true)
+
+	mustExec(t, h.repo.OperationalDB, `INSERT INTO command_runs (id, node_id, project_path, project_name, command, command_line, username, status, exit_code, duration_ms, started_at, finished_at) VALUES
+		('r1', 1, '/srv/shop', 'shop', 'build', 'make', 'ops', 'exited', 0, 1000, 1798020754, 1798020755), ('r2', 1, '/srv/shop', 'shop', 'build', 'make', 'ops', 'running', NULL, 0, 1798020760, NULL)`)
+	mustExec(t, h.repo.OperationalDB, `INSERT INTO command_run_output (run_id, seq, stream, data) VALUES ('r1', 1, 'stderr', 'two'), ('r1', 0, 'stdout', 'one ')`)
+	const (
+		r1 = `"command":"build","command_line":"make","duration_ms":1000,"exit_code":0,"finished_at":"2026-12-23T10:12:35Z","id":"r1",`
+		r2 = `{"command":"build","command_line":"make","id":"r2","started_at":"2026-12-23T10:12:40Z","started_by":"ops","status":"running"}`
+	)
+	expect("list_command_runs", historyInput{ProjectID: "p1"},
+		`{"runs":[`+r2+`,{`+r1+`"started_at":"2026-12-23T10:12:34Z","started_by":"ops","status":"exited"}]}`, false)
+	expect("list_command_runs", historyInput{ProjectID: "p1", Limit: 1}, `{"runs":[`+r2+`]}`, false)
+	expect("get_command_run", runInput{"r1"}, `{`+r1+`"node_id":1,"project_name":"shop",`+
+		`"started_at":"2026-12-23T10:12:34Z","started_by":"ops","status":"exited","untrusted_output":"one two"}`, false)
+	expect("get_command_run", runInput{"nope"}, "run not found; list_command_runs returns the run IDs", true)
 }
