@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/golang-jwt/jwt/v5"
 )
 
 func initSecret(t *testing.T, env, dir string) string {
@@ -63,5 +65,22 @@ func TestInitTokenSecretDamagedFile(t *testing.T) {
 	}
 	if InitTokenSecret(dir) == nil {
 		t.Error("accepted an empty secret file")
+	}
+}
+
+// Without a secret, nothing is signed and nothing is accepted, not even a
+// token signed with an empty key.
+func TestNoSecretFailsClosed(t *testing.T) {
+	t.Setenv("TOKEN_SECRET", "")
+	if _, err := GenerateToken(1, 0); err == nil {
+		t.Error("signed a session without a secret")
+	}
+	forged := sign(t, jwt.SigningMethodHS256, jwt.MapClaims{"user_id": 1}, []byte(""))
+	c := contextWithToken(forged)
+	if TokenValid(c) == nil {
+		t.Error("TokenValid accepted a session without a secret")
+	}
+	if _, _, err := ExtractTokenID(c); err == nil {
+		t.Error("ExtractTokenID accepted a session without a secret")
 	}
 }

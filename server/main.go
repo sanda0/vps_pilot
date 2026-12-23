@@ -16,6 +16,7 @@ import (
 	"github.com/sanda0/vps_pilot/internal/db"
 	"github.com/sanda0/vps_pilot/internal/services"
 	"github.com/sanda0/vps_pilot/internal/tcpserver"
+	"github.com/sanda0/vps_pilot/internal/utils"
 )
 
 // Version is set at build time: go build -ldflags "-X main.Version=v0.1.0".
@@ -99,6 +100,10 @@ func main() {
 	if *createSuperuser {
 		cli.CreateSuperuser(ctx, repo)
 		return
+	}
+
+	if err := utils.InitTokenSecret(dbDir); err != nil {
+		log.Fatal(err)
 	}
 
 	//init tcp server

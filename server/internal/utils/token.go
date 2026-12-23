@@ -26,10 +26,7 @@ func ExtractTokenFromHeader(c *gin.Context) string {
 
 }
 
-const (
-	defaultTokenLifespan = 60 // minutes
-	defaultTokenSecret   = "default-secret-change-in-production"
-)
+const defaultTokenLifespan = 60 // minutes
 
 // tokenLifespan returns TOKEN_LIFESPAN in minutes, or the default when it is
 // unset or not an integer. It does not log; see WarnTokenConfig.
@@ -40,16 +37,13 @@ func tokenLifespan() int {
 	return defaultTokenLifespan
 }
 
-// WarnTokenConfig logs once, at hub startup, when TOKEN_LIFESPAN or TOKEN_SECRET
-// fall back to their defaults.
+// WarnTokenConfig logs once, at hub startup, when TOKEN_LIFESPAN falls back to
+// its default.
 func WarnTokenConfig() {
 	if lifespanStr := os.Getenv("TOKEN_LIFESPAN"); lifespanStr == "" {
 		log.Printf("Warning: TOKEN_LIFESPAN not set, using default %d minutes\n", defaultTokenLifespan)
 	} else if _, err := strconv.Atoi(lifespanStr); err != nil {
 		log.Printf("Warning: Invalid TOKEN_LIFESPAN value '%s', using default %d minutes\n", lifespanStr, defaultTokenLifespan)
-	}
-	if os.Getenv("TOKEN_SECRET") == "" {
-		log.Println("Warning: TOKEN_SECRET not set, using default (INSECURE - set TOKEN_SECRET in production)")
 	}
 }
 
@@ -57,6 +51,10 @@ func WarnTokenConfig() {
 // user's users.session_version; a password reset bumps it, which ends the
 // sessions issued before.
 func GenerateToken(user_id int32, sessionVersion int64) (string, error) {
+	secret, err := tokenSecret()
+	if err != nil {
+		return "", err
+	}
 	claims := jwt.MapClaims{}
 	claims["authorized"] = true
 	claims["user_id"] = user_id
@@ -64,15 +62,8 @@ func GenerateToken(user_id int32, sessionVersion int64) (string, error) {
 	claims["exp"] = time.Now().Add(time.Minute * time.Duration(tokenLifespan())).Unix()
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
-	return token.SignedString([]byte(getTokenSecret()))
+	return token.SignedString(secret)
 
-}
-
-func getTokenSecret() string {
-	if tokenSecret := os.Getenv("TOKEN_SECRET"); tokenSecret != "" {
-		return tokenSecret
-	}
-	return defaultTokenSecret
 }
 
 func TokenValid(c *gin.Context) error {
@@ -81,7 +72,7 @@ func TokenValid(c *gin.Context) error {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 		}
-		return []byte(getTokenSecret()), nil
+		return tokenSecret()
 	})
 	if err != nil {
 
@@ -100,7 +91,7 @@ func ExtractTokenID(c *gin.Context) (int32, int64, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 		}
-		return []byte(getTokenSecret()), nil
+		return tokenSecret()
 	})
 	if err != nil {
 		return 0, 0, err
