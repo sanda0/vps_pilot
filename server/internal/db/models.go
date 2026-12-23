@@ -117,6 +117,19 @@ type DiskStat struct {
 	Value     float64 `json:"value"`
 }
 
+type McpCall struct {
+	ID         int64         `json:"id"`
+	UserID     sql.NullInt64 `json:"user_id"`
+	Username   string        `json:"username"`
+	TokenName  string        `json:"token_name"`
+	Tool       string        `json:"tool"`
+	Arguments  string        `json:"arguments"`
+	Result     string        `json:"result"`
+	Error      string        `json:"error"`
+	DurationMs int64         `json:"duration_ms"`
+	CreatedAt  int64         `json:"created_at"`
+}
+
 type NetStat struct {
 	Timestamp int64 `json:"timestamp"`
 	NodeID    int64 `json:"node_id"`
