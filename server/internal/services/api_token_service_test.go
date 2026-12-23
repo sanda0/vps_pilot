@@ -116,3 +116,37 @@ func TestApiTokenAuthenticate(t *testing.T) {
 	exec(`UPDATE api_tokens SET expires_at = strftime('%s', 'now') - 1`)
 	refused("expired", tok.Token)
 }
+
+func TestApiTokenRevoke(t *testing.T) {
+	s, repo := newApiTokens(t)
+	gone := func(why string, tok *dto.CreatedApiTokenDto) {
+		t.Helper()
+		if _, err := s.Authenticate(context.Background(), tok.Token); !errors.Is(err, ErrBadApiToken) {
+			t.Errorf("%s: err = %v, want ErrBadApiToken", why, err)
+		}
+	}
+	tok := mustCreateToken(t, s, 2, "laptop", "")
+	if err := s.Revoke(1, tok.ID); !errors.Is(err, ErrApiTokenNotFound) {
+		t.Errorf("revoke another user's: err = %v, want ErrApiTokenNotFound", err)
+	}
+	if err := s.Revoke(2, tok.ID); err != nil {
+		t.Fatal(err)
+	}
+	gone("revoked", tok)
+
+	users := NewUserManagementService(context.Background(), repo)
+	admins := mustCreateToken(t, s, 1, "desk", "")
+	tok = mustCreateToken(t, s, 2, "laptop", "")
+	if err := users.ResetPassword(2, "longenough"); err != nil {
+		t.Fatal(err)
+	}
+	gone("password reset", tok)
+	tok = mustCreateToken(t, s, 2, "laptop", "")
+	if err := users.Delete(1, 2); err != nil {
+		t.Fatal(err)
+	}
+	gone("user removed", tok)
+	if _, err := s.Authenticate(context.Background(), admins.Token); err != nil {
+		t.Errorf("another user's token stopped working: %v", err)
+	}
+}
