@@ -23,15 +23,26 @@ User-facing changes to VPS Pilot. The format follows
   the tools return goes to the AI provider.
 - **Settings → API tokens**: create, list and revoke your own tokens, with a
   role and an expiry, and copy the setup for Claude Code, Claude Desktop,
-  Claude on the web or another client. Resetting a user's
-  password deletes their tokens. The API behind it is `/api/v1/tokens`.
+  Claude on the web or another client. Resetting a user's password deletes
+  their tokens. The API behind it is `/api/v1/tokens`.
+- A **Claude Desktop extension**, `vps-pilot.mcpb`: drag it into the app and
+  enter your hub's address and an API token. No config file to edit.
 - **Settings → Audit log**, for admins: every tool call an assistant made, with
   its user, token, arguments and result, kept for 90 days. The API behind it
   is `/api/v1/mcp-calls`.
 
+### Changed
+- The login page says to ask an admin for a password reset, instead of a
+  "Forgot your password?" link that did nothing.
+
 ### Fixed
 - Wide tables in the dashboard scroll in their own box instead of stretching
   the page on small screens.
+- The browser tab shows VPS Pilot and its icon, not the Vite template's.
+
+### Security
+- Updated axios, vite and minimatch for published vulnerabilities. Only axios
+  is part of the released dashboard; the others are used to build it.
 
 ## v0.8.0 - 2026-12-15
 
