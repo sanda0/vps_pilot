@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/sanda0/vps_pilot/internal/db"
 	"github.com/sanda0/vps_pilot/internal/roles"
 	"github.com/sanda0/vps_pilot/internal/services"
 	"github.com/sanda0/vps_pilot/internal/utils"
@@ -50,6 +51,18 @@ type nodeDetails struct {
 	TotalMemoryGB   float64 `json:"total_memory_gb"`
 }
 
+// findNode returns errNodeNotFound for an ID that isn't a node's.
+func findNode(nodes services.NodeService, id int32) (db.GetNodeWithSysInfoRow, error) {
+	n, err := nodes.GetNode(id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return n, errNodeNotFound
+	}
+	if err != nil {
+		return n, internalError("get node", err)
+	}
+	return n, nil
+}
+
 func addNodeTools(s *Server, nodes services.NodeService) {
 	summary := func(id int64, name, ip string) nodeSummary {
 		status := nodes.Status(id)
@@ -71,12 +84,9 @@ func addNodeTools(s *Server, nodes services.NodeService) {
 
 	addTool(s, roles.Viewer, readOnly("get_node", "Get node", "Get one node's status, operating system, CPU count and memory."),
 		func(ctx context.Context, _ *mcp.CallToolRequest, in nodeInput) (*mcp.CallToolResult, nodeDetails, error) {
-			n, err := nodes.GetNode(in.NodeID)
-			if errors.Is(err, sql.ErrNoRows) {
-				return nil, nodeDetails{}, errNodeNotFound
-			}
+			n, err := findNode(nodes, in.NodeID)
 			if err != nil {
-				return nil, nodeDetails{}, internalError("get node", err)
+				return nil, nodeDetails{}, err
 			}
 			return nil, nodeDetails{
 				nodeSummary: summary(n.ID, n.Name.String, n.Ip),

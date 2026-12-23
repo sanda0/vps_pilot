@@ -168,7 +168,9 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 
 	// MCP for AI assistants: signs in with API tokens, not sessions.
 	mcpServer := mcpserver.New(enroll.Version, apiTokenService, services.NewMcpAuditService(ctx, repo), mcpserver.Services{
-		Nodes: nodeService,
+		Nodes:    nodeService,
+		Alerts:   alertService,
+		Services: serviceService,
 	})
 	server.Any("/mcp", gin.WrapH(mcpServer.Handler()))
 
