@@ -19,6 +19,17 @@ func projectError(doing string, err error) error {
 	return internalError(doing, err)
 }
 
+// passOn shows the client the known errors, which say what to do, and
+// treats the rest as projectError does.
+func passOn(doing string, err error, known ...error) error {
+	for _, k := range known {
+		if errors.Is(err, k) {
+			return k
+		}
+	}
+	return projectError(doing, err)
+}
+
 type projectInput struct {
 	ProjectID string `json:"project_id" jsonschema:"the project's ID, from list_projects"`
 }

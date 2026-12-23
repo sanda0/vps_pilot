@@ -23,14 +23,8 @@ const (
 // logReadTimeout bounds how long tail_log waits for the node's agent.
 var logReadTimeout = 15 * time.Second
 
-// logError passes on errors that tell the user what to do.
 func logError(doing string, err error) error {
-	for _, known := range []error{services.ErrNoLogFolders, tcpserver.ErrNodeOffline, tcpserver.ErrNoLogs, tcpserver.ErrNodeLeft, tcpserver.ErrNoAnswer} {
-		if errors.Is(err, known) {
-			return known
-		}
-	}
-	return projectError(doing, err)
+	return passOn(doing, err, services.ErrNoLogFolders, tcpserver.ErrNodeOffline, tcpserver.ErrNoLogs, tcpserver.ErrNodeLeft, tcpserver.ErrNoAnswer)
 }
 
 type logFilesInput struct {
