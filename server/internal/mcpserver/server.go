@@ -62,6 +62,7 @@ type Services struct {
 	Runs     services.CommandRunService
 	Backups  services.BackupService
 	Cron     services.CronService
+	Logs     services.LogService
 }
 
 // New returns the server with all its tools.
@@ -75,6 +76,7 @@ func New(version string, tokens services.ApiTokenService, audit services.McpAudi
 	addCommandRunTools(s, svc.Runs)
 	addBackupsTool(s, svc.Backups)
 	addCronRunsTool(s, svc.Cron)
+	addLogTools(s, svc.Logs)
 	return s
 }
 
