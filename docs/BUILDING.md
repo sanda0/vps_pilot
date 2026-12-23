@@ -221,7 +221,7 @@ TOKEN_LIFESPAN=60
 TOKEN_SECRET=
 
 # TCP server (receives metrics from agents)
-TCP_SERVER_PORT=55001
+AGENT_PORT=55001
 
 # Email alerts (optional)
 MAIL_HOST=smtp.gmail.com
@@ -238,7 +238,6 @@ MAIL_FROM_ADDRESS=noreply@example.com
 | `-port <port>` | HTTP server port (default: `8080`) |
 | `-migrate` | Run database migrations and exit |
 | `-create-superuser` | Create an admin user interactively and exit |
-| `-create-makefile` | Generate a `Makefile` in `server/` and exit |
 
 ## Next Steps
 

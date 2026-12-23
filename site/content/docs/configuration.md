@@ -35,7 +35,8 @@ variables always win over values in the file.
 | `HUB_HOST` | all interfaces | Address the dashboard and API listen on. Set `127.0.0.1` when a reverse proxy on the same machine serves them. The `-host` flag overrides it. |
 | `HUB_PORT` | `8080` | Dashboard and API port. The `-port` flag overrides it. |
 | `DB_PATH` | `./data` | Directory for the databases and the agent TLS certificate. A leading `~` means your home directory. The install script's service sets `/var/lib/vps-pilot-hub`, and the Docker image `/data`. |
-| `TCP_SERVER_PORT` | `55001` | Agent channel port. The `-agent-port` flag overrides it. |
+| `AGENT_PORT` | `55001` | Agent channel port. The `-agent-port` flag overrides it. Before v0.10.0 it was called `TCP_SERVER_PORT`, which still works. |
+| `AGENT_TLS_CERT`, `AGENT_TLS_KEY` | self-signed in `$DB_PATH/tls` | Paths to your own certificate and key for the agent channel, from v0.10.0. Set both or neither. The `-agent-tls-cert` and `-agent-tls-key` flags override them. |
 | `MAIL_HOST` | none | SMTP server for email alerts. |
 | `MAIL_PORT` | none | SMTP port. The example file sets `587`. |
 | `MAIL_USERNAME` | none | SMTP user. |
@@ -51,11 +52,10 @@ email and logs why. See [Alerts](/docs/alerts/#email).
 | --- | --- | --- |
 | `-port` | `8080` | Dashboard and API port. Falls back to `HUB_PORT`. |
 | `-host` | all interfaces | Dashboard and API address. Falls back to `HUB_HOST`. |
-| `-agent-port` | `55001` | Agent channel (TLS) port. Falls back to `TCP_SERVER_PORT`. |
-| `-agent-tls-cert`, `-agent-tls-key` | self-signed in `$DB_PATH/tls` | Your own certificate and key for the agent channel. Set both or neither. |
+| `-agent-port` | `55001` | Agent channel (TLS) port. Falls back to `AGENT_PORT`. |
+| `-agent-tls-cert`, `-agent-tls-key` | self-signed in `$DB_PATH/tls` | Your own certificate and key for the agent channel. Set both or neither. Fall back to `AGENT_TLS_CERT` and `AGENT_TLS_KEY`. |
 | `-migrate` | | Apply database migrations and exit. |
 | `-create-superuser` | | Create an admin login (email and password) and exit. |
-| `-create-makefile` | | Write a `makefile` with hub tasks to the current directory and exit. |
 | `-version` | | Print the hub's version and exit. |
 
 ```sh

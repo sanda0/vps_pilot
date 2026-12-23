@@ -63,7 +63,7 @@ TOKEN_LIFESPAN=60
 TOKEN_SECRET=
 
 # Port the agent TCP server listens on
-TCP_SERVER_PORT=55001
+AGENT_PORT=55001
 
 # Email alerts (optional)
 MAIL_HOST=smtp.gmail.com
@@ -128,7 +128,6 @@ Visit **http://localhost:8080** in your browser and log in with the credentials 
 | `-port <port>` | HTTP server port (default: `8080`) |
 | `-migrate` | Run database migrations and exit |
 | `-create-superuser` | Create an admin user interactively and exit |
-| `-create-makefile` | Generate a `Makefile` in `server/` and exit |
 
 ---
 

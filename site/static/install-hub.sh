@@ -330,7 +330,16 @@ main() {
 		secret=$(od -An -tx1 -N32 /dev/urandom | tr -d ' \n')
 		sed "s/^TOKEN_SECRET=.*/TOKEN_SECRET=$secret/" "$tmp/hub.env.example" > "$ENV_FILE"
 	fi
-	[ -z "$agent_port" ] || set_env TCP_SERVER_PORT "$agent_port"
+	# AGENT_PORT is the setting's name since v0.10.0; older hubs only know
+	# TCP_SERVER_PORT, which newer ones still read if AGENT_PORT isn't set.
+	port_key=TCP_SERVER_PORT
+	if grep -q '^AGENT_PORT=' "$tmp/hub.env.example"; then
+		port_key=AGENT_PORT
+	fi
+	if [ -n "$agent_port" ]; then
+		set_env "$port_key" "$agent_port"
+		[ "$port_key" = TCP_SERVER_PORT ] || sed -i '/^TCP_SERVER_PORT=/d' "$ENV_FILE"
+	fi
 	chmod 600 "$ENV_FILE"
 
 	systemctl daemon-reload
@@ -373,7 +382,8 @@ main() {
 		fi
 	fi
 
-	port=$(env_value TCP_SERVER_PORT)
+	port=$(env_value "$port_key")
+	[ -n "$port" ] || port=$(env_value TCP_SERVER_PORT)
 	say "VPS Pilot hub $version is running."
 	if [ -n "$domain" ]; then
 		web_ports=80

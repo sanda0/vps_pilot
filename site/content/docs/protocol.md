@@ -5,7 +5,7 @@ description: The wire protocol between the hub and its agents. Any agent that fo
 ---
 
 The hub and an agent talk over one long-lived TCP connection to the hub's
-agent port (`55001` by default, `-agent-port` or `TCP_SERVER_PORT`). This page
+agent port (`55001` by default, `-agent-port` or `AGENT_PORT`). This page
 is the contract. The reference agent lives in `agent/`, and the hub's Go types
 are in `server/internal/tcpserver/types.go`.
 

@@ -22,7 +22,7 @@ services:
     environment:
       TOKEN_SECRET: ${TOKEN_SECRET:?set TOKEN_SECRET in .env (openssl rand -hex 32)}
       TOKEN_LIFESPAN: ${TOKEN_LIFESPAN:-10080}
-      TCP_SERVER_PORT: ${AGENT_PORT:-55001}
+      AGENT_PORT: ${AGENT_PORT:-55001}
       COOKIE_SECURE: ${COOKIE_SECURE:-}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}

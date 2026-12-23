@@ -26,8 +26,7 @@ FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=hub /out/vps_pilot /vps_pilot
 # Owned by the runtime user so a new named volume mounted here is writable.
 COPY --from=hub --chown=65532:65532 /out/data /data
-ENV DB_PATH=/data \
-    TCP_SERVER_PORT=55001
+ENV DB_PATH=/data
 VOLUME /data
 # 8080: dashboard and API. 55001: agent channel (TLS).
 EXPOSE 8080 55001
