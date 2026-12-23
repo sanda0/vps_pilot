@@ -54,6 +54,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.createAlertStmt, err = db.PrepareContext(ctx, createAlert); err != nil {
 		return nil, fmt.Errorf("error preparing query CreateAlert: %w", err)
 	}
+	if q.createApiTokenStmt, err = db.PrepareContext(ctx, createApiToken); err != nil {
+		return nil, fmt.Errorf("error preparing query CreateApiToken: %w", err)
+	}
 	if q.createBackupRunStmt, err = db.PrepareContext(ctx, createBackupRun); err != nil {
 		return nil, fmt.Errorf("error preparing query CreateBackupRun: %w", err)
 	}
@@ -77,6 +80,12 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.deleteAlertStmt, err = db.PrepareContext(ctx, deleteAlert); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteAlert: %w", err)
+	}
+	if q.deleteApiTokenStmt, err = db.PrepareContext(ctx, deleteApiToken); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteApiToken: %w", err)
+	}
+	if q.deleteApiTokensByUserStmt, err = db.PrepareContext(ctx, deleteApiTokensByUser); err != nil {
+		return nil, fmt.Errorf("error preparing query DeleteApiTokensByUser: %w", err)
 	}
 	if q.deleteExpiredJoinTokensStmt, err = db.PrepareContext(ctx, deleteExpiredJoinTokens); err != nil {
 		return nil, fmt.Errorf("error preparing query DeleteExpiredJoinTokens: %w", err)
@@ -174,6 +183,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.getSystemStatsStmt, err = db.PrepareContext(ctx, getSystemStats); err != nil {
 		return nil, fmt.Errorf("error preparing query GetSystemStats: %w", err)
 	}
+	if q.getValidApiTokenStmt, err = db.PrepareContext(ctx, getValidApiToken); err != nil {
+		return nil, fmt.Errorf("error preparing query GetValidApiToken: %w", err)
+	}
 	if q.insertCronRunStmt, err = db.PrepareContext(ctx, insertCronRun); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertCronRun: %w", err)
 	}
@@ -185,6 +197,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.insertSystemStatsStmt, err = db.PrepareContext(ctx, insertSystemStats); err != nil {
 		return nil, fmt.Errorf("error preparing query InsertSystemStats: %w", err)
+	}
+	if q.listApiTokensByUserStmt, err = db.PrepareContext(ctx, listApiTokensByUser); err != nil {
+		return nil, fmt.Errorf("error preparing query ListApiTokensByUser: %w", err)
 	}
 	if q.listBackupRunsByProjectStmt, err = db.PrepareContext(ctx, listBackupRunsByProject); err != nil {
 		return nil, fmt.Errorf("error preparing query ListBackupRunsByProject: %w", err)
@@ -251,6 +266,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	}
 	if q.startBackupRunStmt, err = db.PrepareContext(ctx, startBackupRun); err != nil {
 		return nil, fmt.Errorf("error preparing query StartBackupRun: %w", err)
+	}
+	if q.touchApiTokenStmt, err = db.PrepareContext(ctx, touchApiToken); err != nil {
+		return nil, fmt.Errorf("error preparing query TouchApiToken: %w", err)
 	}
 	if q.touchNodeStmt, err = db.PrepareContext(ctx, touchNode); err != nil {
 		return nil, fmt.Errorf("error preparing query TouchNode: %w", err)
@@ -343,6 +361,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing createAlertStmt: %w", cerr)
 		}
 	}
+	if q.createApiTokenStmt != nil {
+		if cerr := q.createApiTokenStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing createApiTokenStmt: %w", cerr)
+		}
+	}
 	if q.createBackupRunStmt != nil {
 		if cerr := q.createBackupRunStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing createBackupRunStmt: %w", cerr)
@@ -381,6 +404,16 @@ func (q *Queries) Close() error {
 	if q.deleteAlertStmt != nil {
 		if cerr := q.deleteAlertStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing deleteAlertStmt: %w", cerr)
+		}
+	}
+	if q.deleteApiTokenStmt != nil {
+		if cerr := q.deleteApiTokenStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteApiTokenStmt: %w", cerr)
+		}
+	}
+	if q.deleteApiTokensByUserStmt != nil {
+		if cerr := q.deleteApiTokensByUserStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing deleteApiTokensByUserStmt: %w", cerr)
 		}
 	}
 	if q.deleteExpiredJoinTokensStmt != nil {
@@ -543,6 +576,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing getSystemStatsStmt: %w", cerr)
 		}
 	}
+	if q.getValidApiTokenStmt != nil {
+		if cerr := q.getValidApiTokenStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getValidApiTokenStmt: %w", cerr)
+		}
+	}
 	if q.insertCronRunStmt != nil {
 		if cerr := q.insertCronRunStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertCronRunStmt: %w", cerr)
@@ -561,6 +599,11 @@ func (q *Queries) Close() error {
 	if q.insertSystemStatsStmt != nil {
 		if cerr := q.insertSystemStatsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing insertSystemStatsStmt: %w", cerr)
+		}
+	}
+	if q.listApiTokensByUserStmt != nil {
+		if cerr := q.listApiTokensByUserStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listApiTokensByUserStmt: %w", cerr)
 		}
 	}
 	if q.listBackupRunsByProjectStmt != nil {
@@ -673,6 +716,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing startBackupRunStmt: %w", cerr)
 		}
 	}
+	if q.touchApiTokenStmt != nil {
+		if cerr := q.touchApiTokenStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing touchApiTokenStmt: %w", cerr)
+		}
+	}
 	if q.touchNodeStmt != nil {
 		if cerr := q.touchNodeStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing touchNodeStmt: %w", cerr)
@@ -782,6 +830,7 @@ type Queries struct {
 	countProjectsStmt                       *sql.Stmt
 	countProjectsByNodeStmt                 *sql.Stmt
 	createAlertStmt                         *sql.Stmt
+	createApiTokenStmt                      *sql.Stmt
 	createBackupRunStmt                     *sql.Stmt
 	createCommandRunStmt                    *sql.Stmt
 	createEnrolledNodeStmt                  *sql.Stmt
@@ -790,6 +839,8 @@ type Queries struct {
 	createUserStmt                          *sql.Stmt
 	deactivateAlertStmt                     *sql.Stmt
 	deleteAlertStmt                         *sql.Stmt
+	deleteApiTokenStmt                      *sql.Stmt
+	deleteApiTokensByUserStmt               *sql.Stmt
 	deleteExpiredJoinTokensStmt             *sql.Stmt
 	deleteMissingNodeServicesStmt           *sql.Stmt
 	deleteNodeStmt                          *sql.Stmt
@@ -822,10 +873,12 @@ type Queries struct {
 	getProjectStmt                          *sql.Stmt
 	getProjectWithNodeStmt                  *sql.Stmt
 	getSystemStatsStmt                      *sql.Stmt
+	getValidApiTokenStmt                    *sql.Stmt
 	insertCronRunStmt                       *sql.Stmt
 	insertDiskStatStmt                      *sql.Stmt
 	insertNetStatsStmt                      *sql.Stmt
 	insertSystemStatsStmt                   *sql.Stmt
+	listApiTokensByUserStmt                 *sql.Stmt
 	listBackupRunsByProjectStmt             *sql.Stmt
 	listCommandRunOutputStmt                *sql.Stmt
 	listCommandRunsByNodeStmt               *sql.Stmt
@@ -848,6 +901,7 @@ type Queries struct {
 	setNodeCredentialsStmt                  *sql.Stmt
 	setNodeServiceStarredStmt               *sql.Stmt
 	startBackupRunStmt                      *sql.Stmt
+	touchApiTokenStmt                       *sql.Stmt
 	touchNodeStmt                           *sql.Stmt
 	updateAlertStmt                         *sql.Stmt
 	updateNodeStmt                          *sql.Stmt
@@ -876,6 +930,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		countProjectsStmt:                       q.countProjectsStmt,
 		countProjectsByNodeStmt:                 q.countProjectsByNodeStmt,
 		createAlertStmt:                         q.createAlertStmt,
+		createApiTokenStmt:                      q.createApiTokenStmt,
 		createBackupRunStmt:                     q.createBackupRunStmt,
 		createCommandRunStmt:                    q.createCommandRunStmt,
 		createEnrolledNodeStmt:                  q.createEnrolledNodeStmt,
@@ -884,6 +939,8 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		createUserStmt:                          q.createUserStmt,
 		deactivateAlertStmt:                     q.deactivateAlertStmt,
 		deleteAlertStmt:                         q.deleteAlertStmt,
+		deleteApiTokenStmt:                      q.deleteApiTokenStmt,
+		deleteApiTokensByUserStmt:               q.deleteApiTokensByUserStmt,
 		deleteExpiredJoinTokensStmt:             q.deleteExpiredJoinTokensStmt,
 		deleteMissingNodeServicesStmt:           q.deleteMissingNodeServicesStmt,
 		deleteNodeStmt:                          q.deleteNodeStmt,
@@ -916,10 +973,12 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		getProjectStmt:                          q.getProjectStmt,
 		getProjectWithNodeStmt:                  q.getProjectWithNodeStmt,
 		getSystemStatsStmt:                      q.getSystemStatsStmt,
+		getValidApiTokenStmt:                    q.getValidApiTokenStmt,
 		insertCronRunStmt:                       q.insertCronRunStmt,
 		insertDiskStatStmt:                      q.insertDiskStatStmt,
 		insertNetStatsStmt:                      q.insertNetStatsStmt,
 		insertSystemStatsStmt:                   q.insertSystemStatsStmt,
+		listApiTokensByUserStmt:                 q.listApiTokensByUserStmt,
 		listBackupRunsByProjectStmt:             q.listBackupRunsByProjectStmt,
 		listCommandRunOutputStmt:                q.listCommandRunOutputStmt,
 		listCommandRunsByNodeStmt:               q.listCommandRunsByNodeStmt,
@@ -942,6 +1001,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		setNodeCredentialsStmt:                  q.setNodeCredentialsStmt,
 		setNodeServiceStarredStmt:               q.setNodeServiceStarredStmt,
 		startBackupRunStmt:                      q.startBackupRunStmt,
+		touchApiTokenStmt:                       q.touchApiTokenStmt,
 		touchNodeStmt:                           q.touchNodeStmt,
 		updateAlertStmt:                         q.updateAlertStmt,
 		updateNodeStmt:                          q.updateNodeStmt,
