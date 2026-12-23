@@ -18,6 +18,7 @@ const (
 )
 
 const (
+	maxMcpTool      = 128  // bytes; clients can ask for tools that don't exist
 	maxMcpArguments = 1024 // bytes
 	maxMcpError     = 512  // bytes
 )
@@ -55,7 +56,7 @@ func (s *mcpAuditService) Record(call McpCall) error {
 		UserID:     sql.NullInt64{Int64: call.User.UserID, Valid: call.User.UserID != 0},
 		Username:   call.User.Username,
 		TokenName:  call.User.TokenName,
-		Tool:       call.Tool,
+		Tool:       shorten(call.Tool, maxMcpTool),
 		Arguments:  shorten(call.Arguments, maxMcpArguments),
 		Result:     call.Result,
 		Error:      shorten(call.Error, maxMcpError),
