@@ -57,6 +57,7 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 	backupHandler := handlers.NewBackupHandler(backupService)
 	cronHandler := handlers.NewCronHandler(cronService)
 	serviceHandler := handlers.NewServiceHandler(serviceService)
+	apiTokenHandler := handlers.NewApiTokenHandler(services.NewApiTokenService(ctx, repo))
 	notificationHandler := handlers.NewNotificationHandler(services.NewNotificationService(ctx, repo, tcpserver.Notifier{}))
 
 	server := gin.Default()
@@ -137,6 +138,13 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 			runs.GET("/:runId", commandRunHandler.Get)
 			runs.POST("/:runId/cancel", operator, commandRunHandler.Cancel)
 			runs.GET("/:runId/ws", commandRunHandler.Watch)
+		}
+		// Each user's own API tokens, whatever their role.
+		tokens := dashboard.Group("/tokens")
+		{
+			tokens.GET("", apiTokenHandler.List)
+			tokens.POST("", apiTokenHandler.Create)
+			tokens.DELETE("/:id", apiTokenHandler.Revoke)
 		}
 		users := dashboard.Group("/users", admin)
 		{
