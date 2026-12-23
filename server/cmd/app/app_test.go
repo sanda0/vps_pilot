@@ -11,10 +11,9 @@ import (
 	"github.com/sanda0/vps_pilot/internal/utils"
 )
 
-// WarnTokenConfig runs once at hub startup and reports each fallback once.
+// WarnTokenConfig runs once at hub startup and reports the fallback once.
 func TestWarnTokenConfigLogsFallbacks(t *testing.T) {
 	t.Setenv("TOKEN_LIFESPAN", "soon")
-	t.Setenv("TOKEN_SECRET", "")
 	var buf bytes.Buffer
 	prev := log.Writer()
 	log.SetOutput(&buf)
@@ -22,19 +21,13 @@ func TestWarnTokenConfigLogsFallbacks(t *testing.T) {
 
 	utils.WarnTokenConfig()
 	out := buf.String()
-	for _, want := range []string{
-		"Invalid TOKEN_LIFESPAN value 'soon', using default 60 minutes",
-		"TOKEN_SECRET not set, using default",
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("startup log %q missing %q", out, want)
-		}
+	if want := "Invalid TOKEN_LIFESPAN value 'soon', using default 60 minutes"; !strings.Contains(out, want) {
+		t.Errorf("startup log %q missing %q", out, want)
 	}
 }
 
 func TestWarnTokenConfigSilentWhenSet(t *testing.T) {
 	t.Setenv("TOKEN_LIFESPAN", "120")
-	t.Setenv("TOKEN_SECRET", "s3cret")
 	var buf bytes.Buffer
 	prev := log.Writer()
 	log.SetOutput(&buf)

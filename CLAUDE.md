@@ -19,8 +19,8 @@ Read `SCOPE.md` before adding a feature. `make help` lists every task.
 
 ## Running locally
 
-1. One-time: `cp server/.env.example server/.env` and set `TOKEN_SECRET`
-   (`openssl rand -hex 32`), then `make install migrate superuser`.
+1. One-time: `cp server/.env.example server/.env`, then
+   `make install migrate superuser`.
 2. `make dev`: hub on :8080 and dashboard on http://localhost:5173.
 3. Agent: in the dashboard, go to Nodes → Add node and copy the join token, then
    `make agent VPS_PILOT_TOKEN=vpsp1...`. Later runs are just `make agent`.

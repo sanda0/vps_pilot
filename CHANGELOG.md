@@ -6,6 +6,17 @@ User-facing changes to VPS Pilot. The format follows
 
 ## Unreleased
 
+### Upgrade notes
+- If `TOKEN_SECRET` is empty, or still an example value from the docs,
+  everyone has to log in again once after the upgrade. Hubs set up with the
+  install script or Docker Compose have their own secret and aren't affected.
+
+### Security
+- An empty `TOKEN_SECRET` no longer falls back to a default from the source
+  code, which let anyone who could reach the dashboard forge a login. The hub
+  now generates a random secret on first start and keeps it in
+  `$DB_PATH/token-secret`. Example values from the docs are ignored too.
+
 ## v0.9.0 - 2026-12-23
 
 ### Upgrade notes

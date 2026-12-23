@@ -107,8 +107,9 @@ above hold for commands, logs and backups.
 
 ## Checklist
 
-- Set `TOKEN_SECRET` to a long random value (`openssl rand -hex 32`). If it's
-  empty, the hub signs logins with a built-in default that anyone can find.
+- Keep the secret that signs logins private. It's `TOKEN_SECRET`, or
+  `token-secret` in the data directory if that's unset. If you set your own,
+  make it long and random (`openssl rand -hex 32`).
 - Serve the dashboard over HTTPS through a reverse proxy, and don't expose
   port `8080` directly: `install-hub.sh --domain` does both, or set
   `HUB_HOST=127.0.0.1` behind your own proxy.

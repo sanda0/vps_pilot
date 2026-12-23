@@ -217,7 +217,8 @@ DB_PATH=./data
 
 # JWT authentication
 TOKEN_LIFESPAN=60
-TOKEN_SECRET=your-secret-key-min-32-chars   # must be 32+ characters
+# Empty: the hub generates one and keeps it in DB_PATH
+TOKEN_SECRET=
 
 # TCP server (receives metrics from agents)
 TCP_SERVER_PORT=55001

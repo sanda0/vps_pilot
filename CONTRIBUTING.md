@@ -34,7 +34,7 @@ You need Go, Rust (stable), [Bun](https://bun.sh) and `make`. From the repo
 root:
 
 ```sh
-cp server/.env.example server/.env   # then set TOKEN_SECRET (openssl rand -hex 32)
+cp server/.env.example server/.env
 make install migrate superuser       # one-time setup
 make dev                             # hub on :8080 + dashboard on http://localhost:5173
 ```

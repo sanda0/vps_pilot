@@ -67,7 +67,7 @@ For a static binary that runs on any Linux server, see
 Run these from the repository root. `make help` lists every task.
 
 ```sh
-cp server/.env.example server/.env   # then set TOKEN_SECRET
+cp server/.env.example server/.env
 make install migrate superuser       # one-time setup
 make dev                             # hub on :8080 + dashboard on http://localhost:5173
 make agent VPS_PILOT_TOKEN=vpsp1...  # local agent; later runs are just `make agent`
