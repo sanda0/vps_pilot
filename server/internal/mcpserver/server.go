@@ -62,6 +62,7 @@ type Services struct {
 func New(version string, tokens services.ApiTokenService, audit services.McpAuditService, svc Services) *Server {
 	s := newServer(version, tokens, audit)
 	addNodeTools(s, svc.Nodes)
+	addMetricsTool(s, svc.Nodes)
 	return s
 }
 
