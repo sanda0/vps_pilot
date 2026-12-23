@@ -411,8 +411,9 @@ second across non-loopback interfaces.
 ```
 
 `ProjectSyncPayload`. `projects` holds every valid config, with `path` set by
-the agent; `errors` holds unusable configs and rejected manual paths, keyed by
-directory.
+the agent; `errors` holds unusable configs, configs with unknown fields and
+rejected manual paths, keyed by directory. Unknown fields are ignored, so such
+a project is in both lists.
 
 ```json
 {

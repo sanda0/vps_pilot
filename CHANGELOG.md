@@ -6,6 +6,12 @@ User-facing changes to VPS Pilot. The format follows
 
 ## Unreleased
 
+### Added
+- The agent reports unknown fields in `config.vpspilot.json`, such as
+  `command` instead of `commands`, under **Problems in the last scan**. They
+  used to be ignored without a word. The project keeps working, and the hub
+  doesn't need an upgrade for this.
+
 ## v0.9.1 - 2026-12-23
 
 A security fix for hubs that run without their own `TOKEN_SECRET`, in every
