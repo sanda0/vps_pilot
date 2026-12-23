@@ -423,7 +423,7 @@ An agent supports this only if its `SystemInfo.features` contains `"services"`. 
   "kernel_version": "6.8.0-45-generic",
   "cpus": 4,
   "total_memory": 8221474816,
-  "agent_version": "v0.8.0",
+  "agent_version": "v0.9.0",
   "features": ["commands", "logs", "backups", "cron", "services"]
 }
 ```

@@ -1,6 +1,6 @@
 # MCP server
 
-> Planned for v0.9.0. This document is the design the implementation follows; no release includes it yet.
+> Available since v0.9.0. To connect a client, see [AI assistants](https://vpspilot.dev/docs/mcp/) in the docs. This page is the reference for contributors.
 
 The hub serves the [Model Context Protocol](https://modelcontextprotocol.io) so that AI assistants such as Claude Code and Claude Desktop can read what the dashboard shows and, if allowed, start the same actions. It is part of the hub binary. Agents and the [agent protocol](PROTOCOL.md) don't change.
 

@@ -5,10 +5,6 @@ weight: 47
 description: Connect Claude Code, Claude Desktop or another MCP client to the hub, choose what it may do, and see every call it made.
 ---
 
-{{< callout soon >}}
-The MCP server is part of the next release, v0.9.0. No released hub has it yet.
-{{< /callout >}}
-
 The hub speaks the [Model Context Protocol](https://modelcontextprotocol.io)
 (MCP), so an AI assistant can read what the dashboard shows. You can ask
 "which of my servers is short on disk?" or "why did last night's backup
@@ -24,10 +20,11 @@ projects hold data you can't share. Read [Stay safe](#stay-safe) first.
 
 ## Connect
 
-You need a hub the machine running the assistant can reach. It doesn't have
-to be public: a VPN or an SSH tunnel works too. Use HTTPS, because anyone who
-can read plain HTTP traffic can copy the token. Nginx and Apache as the
-[install script](/docs/install/) sets them up need no extra configuration.
+You need hub v0.9.0 or later, and the machine running the assistant must be
+able to reach it. It doesn't have to be public: a VPN or an SSH tunnel works
+too. Use HTTPS, because anyone who can read plain HTTP traffic can copy the
+token. Nginx and Apache as the [install script](/docs/install/) sets them up
+need no extra configuration.
 
 In the dashboard, open **Settings → API tokens** and choose **Create token**:
 
