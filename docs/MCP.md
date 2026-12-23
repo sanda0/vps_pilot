@@ -84,7 +84,7 @@ claude mcp add --scope user --transport http vps-pilot https://hub.example.com/m
   --header "Authorization: Bearer vpspat_…"
 ```
 
-Claude Desktop, through the [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) bridge (needs Node.js):
+Claude Desktop: the extension in [`extension/`](../extension), released as `vps-pilot.mcpb`, asks for the hub address and a token and passes messages between the app and `/mcp`. Without it, through the [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) bridge (needs Node.js):
 
 ```json
 {
