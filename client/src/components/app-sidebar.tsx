@@ -51,6 +51,11 @@ const data = {
           url: "/notifications",
           adminOnly: true,
         },
+        {
+          title: "Audit log",
+          url: "/audit-log",
+          adminOnly: true,
+        },
       ],
     },
   ],
