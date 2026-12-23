@@ -51,16 +51,17 @@ func TestUnknownPaths(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	serveEmbeddedFiles(r)
-	for path, want := range map[string]int{
-		"/nodes/1": 200,
-		"/.well-known/oauth-protected-resource/mcp": 404,
-		"/.well-known/oauth-authorization-server":   404,
-		"/api/v1/nope": 404,
+	for path, wantJSON404 := range map[string]bool{
+		"/nodes/1": false, // a 500 where the UI isn't built, as in CI
+		"/.well-known/oauth-protected-resource/mcp": true,
+		"/.well-known/oauth-authorization-server":   true,
+		"/api/v1/nope": true,
 	} {
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
-		if w.Code != want {
-			t.Errorf("GET %s = %d, want %d", path, w.Code, want)
+		got := w.Code == 404 && strings.HasPrefix(w.Header().Get("Content-Type"), "application/json")
+		if got != wantJSON404 {
+			t.Errorf("GET %s = %d %s, want a JSON 404: %v", path, w.Code, w.Header().Get("Content-Type"), wantJSON404)
 		}
 	}
 }
