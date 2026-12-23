@@ -57,6 +57,16 @@ func TestInitTokenSecretPrefersEnv(t *testing.T) {
 	}
 }
 
+func TestPublicSecretsAreNotUsed(t *testing.T) {
+	for public := range publicTokenSecrets {
+		initSecret(t, public, t.TempDir())
+		forged := sign(t, jwt.SigningMethodHS256, jwt.MapClaims{"user_id": 1}, []byte(public))
+		if TokenValid(contextWithToken(forged)) == nil {
+			t.Errorf("accepted a session signed with %q", public)
+		}
+	}
+}
+
 func TestInitTokenSecretDamagedFile(t *testing.T) {
 	t.Setenv("TOKEN_SECRET", "")
 	dir := t.TempDir()

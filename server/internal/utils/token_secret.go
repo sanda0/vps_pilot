@@ -14,16 +14,34 @@ import (
 // tokenSecretFile holds the generated secret, in the data directory.
 const tokenSecretFile = "token-secret"
 
+// publicTokenSecrets were the hub's built-in default and the examples in its
+// docs. Anyone can look them up, so they count as unset.
+var publicTokenSecrets = map[string]bool{
+	"default-secret-change-in-production":       true,
+	"change-me-to-a-random-string-32-chars-min": true,
+	"your-secret-key-min-32-chars":              true,
+}
+
 // generatedTokenSecret signs sessions when TOKEN_SECRET is unset. It is set
 // once, by InitTokenSecret, before the hub serves requests.
 var generatedTokenSecret string
+
+func envTokenSecret() string {
+	if s := os.Getenv("TOKEN_SECRET"); !publicTokenSecrets[s] {
+		return s
+	}
+	return ""
+}
 
 // InitTokenSecret makes sure there is a private secret to sign sessions with:
 // TOKEN_SECRET, or else a random one kept in dir so that logins survive a
 // restart.
 func InitTokenSecret(dir string) error {
-	if os.Getenv("TOKEN_SECRET") != "" {
+	if envTokenSecret() != "" {
 		return nil
+	}
+	if os.Getenv("TOKEN_SECRET") != "" {
+		log.Println("Warning: TOKEN_SECRET is a published example value, ignoring it")
 	}
 	path := filepath.Join(dir, tokenSecretFile)
 	secret, err := loadOrCreateTokenSecret(path)
@@ -70,7 +88,7 @@ func loadOrCreateTokenSecret(path string) (string, error) {
 // tokenSecret returns the key sessions are signed with. It fails rather than
 // fall back to a guessable key.
 func tokenSecret() ([]byte, error) {
-	if s := os.Getenv("TOKEN_SECRET"); s != "" {
+	if s := envTokenSecret(); s != "" {
 		return []byte(s), nil
 	}
 	if generatedTokenSecret == "" {
