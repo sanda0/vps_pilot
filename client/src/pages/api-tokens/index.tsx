@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
 import { apiErrorMessage, apiTokensApi } from "@/lib/api";
 import { ApiToken } from "@/types/api-token";
+import { CreateTokenDialog } from "@/components/create-token-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -21,6 +22,7 @@ export default function ApiTokensPage() {
   const [tokens, setTokens] = useState<ApiToken[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const [revoking, setRevoking] = useState<ApiToken | null>(null);
   const { toast } = useToast();
 
@@ -67,7 +69,16 @@ export default function ApiTokensPage() {
             machine, so you can revoke one alone.
           </p>
         </div>
+        <Button onClick={() => setCreateOpen(true)}>
+          <Plus className="h-4 w-4" />
+          Create token
+        </Button>
       </div>
+      <CreateTokenDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        onCreated={(t) => setTokens((list) => [...list, t])}
+      />
 
       <AlertDialog open={revoking !== null} onOpenChange={(open) => !open && setRevoking(null)}>
         <AlertDialogContent>
