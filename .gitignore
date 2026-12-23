@@ -6,3 +6,4 @@ site/hugo_stats.json
 
 # docker compose settings (TOKEN_SECRET)
 /.env
+extension/*.mcpb
