@@ -225,6 +225,9 @@ func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
 	if q.listEnabledNotificationDestinationsStmt, err = db.PrepareContext(ctx, listEnabledNotificationDestinations); err != nil {
 		return nil, fmt.Errorf("error preparing query ListEnabledNotificationDestinations: %w", err)
 	}
+	if q.listMcpCallsStmt, err = db.PrepareContext(ctx, listMcpCalls); err != nil {
+		return nil, fmt.Errorf("error preparing query ListMcpCalls: %w", err)
+	}
 	if q.listNodeProjectPathsStmt, err = db.PrepareContext(ctx, listNodeProjectPaths); err != nil {
 		return nil, fmt.Errorf("error preparing query ListNodeProjectPaths: %w", err)
 	}
@@ -652,6 +655,11 @@ func (q *Queries) Close() error {
 			err = fmt.Errorf("error closing listEnabledNotificationDestinationsStmt: %w", cerr)
 		}
 	}
+	if q.listMcpCallsStmt != nil {
+		if cerr := q.listMcpCallsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing listMcpCallsStmt: %w", cerr)
+		}
+	}
 	if q.listNodeProjectPathsStmt != nil {
 		if cerr := q.listNodeProjectPathsStmt.Close(); cerr != nil {
 			err = fmt.Errorf("error closing listNodeProjectPathsStmt: %w", cerr)
@@ -903,6 +911,7 @@ type Queries struct {
 	listCommandRunsByProjectStmt            *sql.Stmt
 	listCronRunsByJobStmt                   *sql.Stmt
 	listEnabledNotificationDestinationsStmt *sql.Stmt
+	listMcpCallsStmt                        *sql.Stmt
 	listNodeProjectPathsStmt                *sql.Stmt
 	listNodeServicesStmt                    *sql.Stmt
 	listNotificationDestinationsStmt        *sql.Stmt
@@ -1005,6 +1014,7 @@ func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 		listCommandRunsByProjectStmt:            q.listCommandRunsByProjectStmt,
 		listCronRunsByJobStmt:                   q.listCronRunsByJobStmt,
 		listEnabledNotificationDestinationsStmt: q.listEnabledNotificationDestinationsStmt,
+		listMcpCallsStmt:                        q.listMcpCallsStmt,
 		listNodeProjectPathsStmt:                q.listNodeProjectPathsStmt,
 		listNodeServicesStmt:                    q.listNodeServicesStmt,
 		listNotificationDestinationsStmt:        q.listNotificationDestinationsStmt,

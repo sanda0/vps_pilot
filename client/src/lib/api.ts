@@ -7,6 +7,8 @@ import { LogFiles } from "@/types/log";
 import { BackupRun } from "@/types/backup";
 import { CronJob, CronRun } from "@/types/cron";
 import { NodeServices } from "@/types/service";
+import { ApiToken, CreatedApiToken, NewApiToken } from "@/types/api-token";
+import { McpCallFilter, McpCallPage } from "@/types/mcp-call";
 import { DashboardUser, NewUser } from "@/types/user";
 import { DestinationKind, NotificationDestination, NotificationList } from "@/types/notification";
 import { Role } from "@/lib/roles";
@@ -267,6 +269,32 @@ export const notificationsApi = {
 
   remove: async (id: number) => {
     await api.delete(`/notifications/${id}`);
+  },
+};
+
+// The signed-in user's own API tokens, for MCP clients. Any role.
+export const apiTokensApi = {
+  list: async () => {
+    const response = await api.get<{ data: ApiToken[] | null }>("/tokens");
+    return response.data.data ?? [];
+  },
+
+  create: async (token: NewApiToken) => {
+    const response = await api.post<{ data: CreatedApiToken }>("/tokens", token);
+    return response.data.data;
+  },
+
+  remove: async (id: number) => {
+    await api.delete(`/tokens/${id}`);
+  },
+};
+
+// The audit log of MCP tool calls, newest first. Admin only. `before` is the
+// previous page's `next`.
+export const mcpCallsApi = {
+  list: async (filter: McpCallFilter, before?: number) => {
+    const response = await api.get<McpCallPage>("/mcp-calls", { params: { ...filter, before } });
+    return response.data;
   },
 };
 

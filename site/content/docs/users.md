@@ -20,6 +20,10 @@ Viewers can read every project's logs and command output, which may contain
 secrets. Give accounts only to people you'd trust with that.
 {{< /callout >}}
 
+Every user can create API tokens for AI assistants, with at most their own
+role. Only admins can read the audit log of what assistants did. See
+[AI assistants](/docs/mcp/).
+
 ## The first admin
 
 The [install script](/docs/install/) creates the first admin, and so does
@@ -38,9 +42,10 @@ Admins manage users under **Settings → Users**:
 - **Change a role** with the picker on the user's row. It applies to their
   next request; they don't have to log in again.
 - **Reset password** sets a new password and signs the user out everywhere,
-  which also locks out anyone holding a stolen session.
-- **Remove** signs the user out and deletes the account. Their past command
-  runs and backups keep their name.
+  which also locks out anyone holding a stolen session. It deletes their API
+  tokens too.
+- **Remove** signs the user out and deletes the account and its API tokens.
+  Their past command runs, backups and audit log entries keep their name.
 
 Nobody can change their own role or remove themselves, and the last admin
 can't be demoted or removed, so the hub always keeps an admin. Users can't
@@ -55,7 +60,7 @@ The Users page uses an admin-only API, with the same rules:
 | `GET /api/v1/users` | | List users (never their password hashes). |
 | `POST /api/v1/users` | `username`, `email`, `password`, `role` | Add a user. |
 | `PUT /api/v1/users/:id/role` | `role` | Change a role. |
-| `PUT /api/v1/users/:id/password` | `password` | Reset a password and end the user's sessions. |
+| `PUT /api/v1/users/:id/password` | `password` | Reset a password, end the user's sessions and delete their API tokens. |
 | `DELETE /api/v1/users/:id` | | Remove a user. |
 
 Invalid input is `400`, an unknown user `404`, and a taken username or

@@ -2,6 +2,8 @@ package services
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/sanda0/vps_pilot/internal/db"
@@ -95,8 +97,11 @@ func (s *projectService) BulkSyncFromAgent(req *dto.AgentProjectsBulkSyncRequest
 // GetProject retrieves a single project with its node information.
 func (s *projectService) GetProject(id string) (*dto.ProjectResponse, error) {
 	row, err := s.repo.Queries.GetProjectWithNode(s.ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrProjectNotFound
+	}
 	if err != nil {
-		return nil, fmt.Errorf("project not found")
+		return nil, fmt.Errorf("failed to get project: %w", err)
 	}
 	return dto.ConvertToProjectWithNodeResponse(&row), nil
 }

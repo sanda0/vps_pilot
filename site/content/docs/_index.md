@@ -48,14 +48,13 @@ cloud account.
   schedules its config declares, and see each job's last run and output.
 - **[Users and roles](/docs/users/).** Give each person their own login as a
   viewer, operator or admin.
+- **[AI assistants](/docs/mcp/).** Let Claude Code, Claude Desktop or another
+  MCP client read what the dashboard shows and, if you allow it, run declared
+  commands. Every call is in an audit log.
 - **[Install](/docs/install/).** One command installs the hub with Nginx or
   Apache and HTTPS, or run it with Docker Compose.
 - **Nodes.** Add a server with a join token, re-enroll it on a new machine
   without losing its history, or revoke its key.
-
-{{< callout soon >}}
-An MCP server for Claude Code and Claude Desktop is planned.
-{{< /callout >}}
 
 ## The rule that shapes everything
 
@@ -83,5 +82,6 @@ not. To help build it, read
 - [Agent](/docs/agent/): flags, environment variables and exit codes.
 - [Configuration](/docs/configuration/): the `.env` file and the hub's
   command-line flags.
+- [AI assistants](/docs/mcp/): connect Claude Code or Claude Desktop.
 - [Security](/docs/security/): how agents authenticate and what a hub can do.
 - [Scope](/docs/scope/): what VPS Pilot will and won't do.

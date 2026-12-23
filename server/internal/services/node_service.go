@@ -38,6 +38,8 @@ type NodeService interface {
 	GetNode(nodeId int32) (db.GetNodeWithSysInfoRow, error)
 	GetSystemStat(queryParams chan dto.NodeSystemStatRequestDto, result chan dto.SystemStatResponseDto)
 	Status(nodeID int64) dto.NodeStatusDto
+	// StatSummary sums up the node's metrics over the last window.
+	StatSummary(ctx context.Context, nodeID int64, window time.Duration) (db.NodeStatSummary, error)
 }
 
 type nodeService struct {
@@ -127,6 +129,11 @@ func (n *nodeService) Status(nodeID int64) dto.NodeStatusDto {
 	}
 	status.LastSeen = lastSeen
 	return status
+}
+
+// StatSummary implements NodeService.
+func (n *nodeService) StatSummary(ctx context.Context, nodeID int64, window time.Duration) (db.NodeStatSummary, error) {
+	return n.repo.TimeseriesQueries.SummarizeNodeStats(ctx, nodeID, time.Now().Add(-window).Unix())
 }
 
 // GetNode implements NodeService.

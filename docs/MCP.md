@@ -1,6 +1,6 @@
 # MCP server
 
-> Planned for v0.9.0. This document is the design the implementation follows; no release includes it yet.
+> Available since v0.9.0. To connect a client, see [AI assistants](https://vpspilot.dev/docs/mcp/) in the docs. This page is the reference for contributors.
 
 The hub serves the [Model Context Protocol](https://modelcontextprotocol.io) so that AI assistants such as Claude Code and Claude Desktop can read what the dashboard shows and, if allowed, start the same actions. It is part of the hub binary. Agents and the [agent protocol](PROTOCOL.md) don't change.
 
@@ -80,7 +80,7 @@ Command runs and backups started through MCP also appear in the project's histor
 Claude Code:
 
 ```bash
-claude mcp add --transport http vps-pilot https://hub.example.com/mcp \
+claude mcp add --scope user --transport http vps-pilot https://hub.example.com/mcp \
   --header "Authorization: Bearer vpspat_…"
 ```
 
@@ -97,6 +97,8 @@ Claude Desktop, through the [`mcp-remote`](https://www.npmjs.com/package/mcp-rem
   }
 }
 ```
+
+On plain HTTP to another machine, `mcp-remote` also needs `--allow-http`.
 
 Both keep the token in a file on that machine. Use a separate token for each machine, so one can be revoked alone.
 
