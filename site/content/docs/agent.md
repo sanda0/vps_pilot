@@ -16,6 +16,10 @@ Every five seconds (`--interval`) it sends:
 - network traffic sent and received, in bytes per second, across all
   interfaces except loopback
 
+Every 30 seconds, and soon after one starts, stops or fails, it also sends
+the server's systemd services, for the node's
+[Services](/docs/services/) tab.
+
 When it connects, it also sends the hostname, OS, distribution and version,
 kernel version, CPU count and total memory. The hostname names the node the
 first time it enrolls. While the agent is connected, the dashboard shows the
@@ -30,7 +34,7 @@ it on the server:
 
 ```sh
 curl -fsSL https://vpspilot.dev/install-agent.sh \
-  | sudo VPS_PILOT_TOKEN=vpsp1.… sh -s -- --hub hub.example.com:55001 --version v0.7.0
+  | sudo VPS_PILOT_TOKEN=vpsp1.… sh -s -- --hub hub.example.com:55001 --version v0.9.0
 ```
 
 The script:
@@ -59,7 +63,7 @@ saved ones.
 Each release has `vps-pilot-agent_<version>_amd64.deb` and `_arm64.deb`.
 
 ```sh
-sudo apt install ./vps-pilot-agent_0.7.0_amd64.deb
+sudo apt install ./vps-pilot-agent_0.9.0_amd64.deb
 ```
 
 The package installs `/usr/bin/vps-pilot-agent` and the systemd unit, and

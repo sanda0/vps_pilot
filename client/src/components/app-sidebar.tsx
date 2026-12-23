@@ -38,9 +38,24 @@ const data = {
       icon: Settings2,
       items: [
         {
+          title: "API tokens",
+          url: "/api-tokens",
+        },
+        {
           title: "Users",
           url: "/users",
-        }
+          adminOnly: true,
+        },
+        {
+          title: "Notifications",
+          url: "/notifications",
+          adminOnly: true,
+        },
+        {
+          title: "Audit log",
+          url: "/audit-log",
+          adminOnly: true,
+        },
       ],
     },
   ],
@@ -51,10 +66,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const [user] = useAtom<User | null>(userAtom)
   const userName = user?.username?.trim() || user?.email?.trim() || ""
   const userEmail = user?.email?.trim() || ""
-  // Settings only holds Users, which is admin-only.
-  const navMain = roleAllows(user?.role, "admin")
-    ? data.navMain
-    : data.navMain.filter((item) => item.title !== "Settings")
+  const isAdmin = roleAllows(user?.role, "admin")
+  const navMain = data.navMain.map((item) => ({
+    ...item,
+    items: item.items?.filter((sub) => isAdmin || !sub.adminOnly),
+  }))
   
   return (
     <Sidebar collapsible="icon" {...props}>

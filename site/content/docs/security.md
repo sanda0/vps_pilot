@@ -27,6 +27,7 @@ description: How agents authenticate, what the hub stores, what a compromised hu
 | Join token | `vpsp1.<secret>.<fingerprint>` | One use, 1 hour | SHA-256 of the secret |
 | Node key | 32 random bytes | Until revoked or re-enrolled | SHA-256, compared in constant time |
 | Agent ID | Random UUID | Per enrollment | Plain |
+| API token | `vpspat_<secret>` | 90 days by default, up to a year or no expiry | SHA-256 |
 
 The agent sends only the secret part of the join token. It keeps its agent
 ID, node key and the pinned fingerprint in its state file, readable by its
@@ -87,6 +88,23 @@ server owner starts it with `--allow-any-project-path`.
   request, so removing a user or changing a role applies at once, and a
   password reset ends all of that user's sessions.
 
+## AI assistants
+
+The hub serves MCP at `/mcp` for [AI assistants](/docs/mcp/). It opens no new
+way into a server: the tools use the same code as the dashboard, so the rules
+above hold for commands, logs and backups.
+
+- Every request needs an API token; login cookies aren't accepted there, and
+  API tokens aren't accepted on the dashboard's API.
+- A token has at most its user's current role, checked on every call. Removing
+  the user or resetting their password deletes it.
+- Every call with a valid token is recorded in the audit log, including
+  refused ones, without the tool's output. Attempts without one go to the
+  hub's own log.
+- What the tools return leaves your servers for the assistant's AI provider,
+  and text in a log can try to steer the assistant. See
+  [Stay safe](/docs/mcp/#stay-safe).
+
 ## Checklist
 
 - Set `TOKEN_SECRET` to a long random value (`openssl rand -hex 32`). If it's
@@ -95,12 +113,22 @@ server owner starts it with `--allow-any-project-path`.
   port `8080` directly: `install-hub.sh --domain` does both, or set
   `HUB_HOST=127.0.0.1` behind your own proxy.
 - Give each person their own account with the lowest role they need.
+- Give AI assistants viewer tokens, one per machine, and revoke those you no
+  longer use.
 - Restrict port `55001` to your servers' IP addresses if your firewall allows
   it.
 - Back up the data directory, including `tls/`. If the certificate is lost,
   every agent has to be re-enrolled.
 - Keep `.env` (or `/etc/vps-pilot-hub/hub.env`) private: it holds
   `TOKEN_SECRET` and the SMTP password.
+
+## Report a vulnerability
+
+Please don't open a public issue. Report it privately through
+[GitHub](https://github.com/sanda0/vps_pilot/security/advisories/new) instead.
+You'll hear back within 3 days, and fixes go into the latest release.
+[SECURITY.md](https://github.com/sanda0/vps_pilot/blob/main/SECURITY.md) has
+the details.
 
 ## Known limitations
 

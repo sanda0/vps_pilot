@@ -13,9 +13,11 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/sanda0/vps_pilot/internal/db"
 	"github.com/sanda0/vps_pilot/internal/handlers"
+	"github.com/sanda0/vps_pilot/internal/mcpserver"
 	"github.com/sanda0/vps_pilot/internal/middleware"
 	"github.com/sanda0/vps_pilot/internal/roles"
 	"github.com/sanda0/vps_pilot/internal/services"
+	"github.com/sanda0/vps_pilot/internal/tcpserver"
 	"github.com/sanda0/vps_pilot/internal/utils"
 )
 
@@ -28,7 +30,7 @@ func hasEmbeddedUI() bool {
 	return err == nil
 }
 
-func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentEnrollment, agents services.ProjectAgents, runner services.CommandRunner, logs services.LogReader, backups services.Backupper) {
+func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentEnrollment, agents services.ProjectAgents, runner services.CommandRunner, logs services.LogReader, backups services.Backupper, serviceAgents services.ServiceAgents) {
 
 	utils.WarnTokenConfig()
 
@@ -42,6 +44,7 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 	logService := services.NewLogService(ctx, repo, logs)
 	backupService := services.NewBackupService(ctx, repo, backups)
 	cronService := services.NewCronService(ctx, repo)
+	serviceService := services.NewServiceService(ctx, repo, serviceAgents)
 
 	//init handlers
 	userHandler := handlers.NewAuthHandler(userService)
@@ -54,6 +57,12 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 	logHandler := handlers.NewLogHandler(logService)
 	backupHandler := handlers.NewBackupHandler(backupService)
 	cronHandler := handlers.NewCronHandler(cronService)
+	serviceHandler := handlers.NewServiceHandler(serviceService)
+	apiTokenService := services.NewApiTokenService(ctx, repo)
+	apiTokenHandler := handlers.NewApiTokenHandler(apiTokenService)
+	mcpAuditService := services.NewMcpAuditService(ctx, repo)
+	mcpCallHandler := handlers.NewMcpCallHandler(mcpAuditService)
+	notificationHandler := handlers.NewNotificationHandler(services.NewNotificationService(ctx, repo, tcpserver.Notifier{}))
 
 	server := gin.Default()
 
@@ -101,6 +110,8 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 			nodes.POST("/:id/rescan-projects", operator, projectScanHandler.Rescan)
 			nodes.POST("/:id/project-paths", admin, projectScanHandler.AddPath)
 			nodes.DELETE("/:id/project-paths/:pathId", admin, projectScanHandler.DeletePath)
+			nodes.GET("/:id/services", serviceHandler.List)
+			nodes.PUT("/:id/services/:name/star", operator, serviceHandler.Star)
 		}
 		alerts := dashboard.Group("/alerts")
 		{
@@ -132,6 +143,14 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 			runs.POST("/:runId/cancel", operator, commandRunHandler.Cancel)
 			runs.GET("/:runId/ws", commandRunHandler.Watch)
 		}
+		// Each user's own API tokens, whatever their role.
+		tokens := dashboard.Group("/tokens")
+		{
+			tokens.GET("", apiTokenHandler.List)
+			tokens.POST("", apiTokenHandler.Create)
+			tokens.DELETE("/:id", apiTokenHandler.Revoke)
+		}
+		dashboard.GET("/mcp-calls", admin, mcpCallHandler.List)
 		users := dashboard.Group("/users", admin)
 		{
 			users.GET("", usersHandler.List)
@@ -140,7 +159,29 @@ func Run(ctx context.Context, repo *db.Repo, addr string, enroll services.AgentE
 			users.PUT("/:id/password", usersHandler.ResetPassword)
 			users.DELETE("/:id", usersHandler.Delete)
 		}
+		notifications := dashboard.Group("/notifications", admin)
+		{
+			notifications.GET("", notificationHandler.List)
+			notifications.POST("", notificationHandler.Create)
+			notifications.PUT("/:id", notificationHandler.Update)
+			notifications.DELETE("/:id", notificationHandler.Delete)
+			notifications.POST("/:id/test", notificationHandler.Test)
+		}
 	}
+
+	// MCP for AI assistants: signs in with API tokens, not sessions.
+	mcpServer := mcpserver.New(enroll.Version, apiTokenService, mcpAuditService, mcpserver.Services{
+		Nodes:    nodeService,
+		Alerts:   alertService,
+		Services: serviceService,
+		Projects: projectService,
+		Runs:     commandRunService,
+		Backups:  backupService,
+		Cron:     cronService,
+		Logs:     logService,
+		Scans:    projectScanService,
+	})
+	server.Any("/mcp", gin.WrapH(mcpServer.Handler()))
 
 	// Serve embedded static files
 	serveEmbeddedFiles(server)
@@ -187,6 +228,12 @@ func serveEmbeddedFiles(router *gin.Engine) {
 		// Don't serve index.html for API routes
 		if strings.HasPrefix(c.Request.URL.Path, "/api/") {
 			c.JSON(http.StatusNotFound, gin.H{"error": "API endpoint not found"})
+			return
+		}
+		// Clients look here for metadata, such as MCP clients for OAuth
+		// (which /mcp doesn't use), and would try to read the page as JSON.
+		if strings.HasPrefix(c.Request.URL.Path, "/.well-known/") {
+			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
 			return
 		}
 

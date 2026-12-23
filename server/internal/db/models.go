@@ -35,6 +35,17 @@ type Alert struct {
 	UpdatedAt        int64           `json:"updated_at"`
 }
 
+type ApiToken struct {
+	ID         int64         `json:"id"`
+	UserID     int64         `json:"user_id"`
+	Name       string        `json:"name"`
+	TokenHash  string        `json:"-"`
+	Role       string        `json:"role"`
+	ExpiresAt  sql.NullInt64 `json:"expires_at"`
+	LastUsedAt sql.NullInt64 `json:"last_used_at"`
+	CreatedAt  int64         `json:"created_at"`
+}
+
 type BackupRun struct {
 	ID           string        `json:"id"`
 	NodeID       int64         `json:"node_id"`
@@ -106,6 +117,19 @@ type DiskStat struct {
 	Value     float64 `json:"value"`
 }
 
+type McpCall struct {
+	ID         int64         `json:"id"`
+	UserID     sql.NullInt64 `json:"user_id"`
+	Username   string        `json:"username"`
+	TokenName  string        `json:"token_name"`
+	Tool       string        `json:"tool"`
+	Arguments  string        `json:"arguments"`
+	Result     string        `json:"result"`
+	Error      string        `json:"error"`
+	DurationMs int64         `json:"duration_ms"`
+	CreatedAt  int64         `json:"created_at"`
+}
+
 type NetStat struct {
 	Timestamp int64 `json:"timestamp"`
 	NodeID    int64 `json:"node_id"`
@@ -152,6 +176,22 @@ type NodeProjectScan struct {
 	UpdatedAt     int64         `json:"updated_at"`
 }
 
+type NodeService struct {
+	NodeID      int64           `json:"node_id"`
+	Name        string          `json:"name"`
+	Description string          `json:"description"`
+	LoadState   string          `json:"load_state"`
+	ActiveState string          `json:"active_state"`
+	SubState    string          `json:"sub_state"`
+	Since       sql.NullInt64   `json:"since"`
+	Restarts    int64           `json:"restarts"`
+	Memory      sql.NullInt64   `json:"memory"`
+	CpuPercent  sql.NullFloat64 `json:"cpu_percent"`
+	Starred     int64           `json:"starred"`
+	Present     int64           `json:"present"`
+	UpdatedAt   int64           `json:"updated_at"`
+}
+
 type NodeSysInfo struct {
 	ID              int64           `json:"id"`
 	NodeID          int64           `json:"node_id"`
@@ -163,6 +203,14 @@ type NodeSysInfo struct {
 	TotalMemory     sql.NullFloat64 `json:"total_memory"`
 	CreatedAt       int64           `json:"created_at"`
 	UpdatedAt       int64           `json:"updated_at"`
+}
+
+type NotificationDestination struct {
+	ID        int64  `json:"id"`
+	Kind      string `json:"kind"`
+	Target    string `json:"target"`
+	Enabled   int64  `json:"enabled"`
+	CreatedAt int64  `json:"created_at"`
 }
 
 type Project struct {

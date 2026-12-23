@@ -37,6 +37,7 @@ pub const MSG_BACKUP_RUN: &str = "backup_run";
 pub const MSG_BACKUP_STARTED: &str = "backup_started";
 pub const MSG_BACKUP_RESULT: &str = "backup_result";
 pub const MSG_CRON_RESULT: &str = "cron_result";
+pub const MSG_SERVICES: &str = "services";
 
 /// Frame envelope.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
@@ -462,4 +463,26 @@ pub struct CronResult {
     pub output: String,
     pub truncated: bool,
     pub error: String,
+}
+
+/// Sent by the agent in `services`: every loaded systemd service.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ServiceList {
+    pub units: Vec<ServiceInfo>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ServiceInfo {
+    pub name: String,
+    pub description: String,
+    pub load_state: String,
+    pub active_state: String,
+    pub sub_state: String,
+    /// Unix seconds when `active_state` last changed.
+    pub since: Option<u64>,
+    pub restarts: u32,
+    /// Bytes.
+    pub memory: Option<u64>,
+    /// Percent of one core since the previous snapshot.
+    pub cpu_percent: Option<f64>,
 }

@@ -2,7 +2,7 @@
 name = "vps-pilot-agent"
 version = "0.1.0"
 edition = "2024"
-license = "AGPL-3.0-only"
+license = "MIT"
 
 [dependencies]
 anyhow = "1.0.104"
@@ -21,6 +21,7 @@ tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 ureq = { version = "3.5.0", default-features = false, features = ["rustls"] }
+zbus = { version = "5.19.0", default-features = false, features = ["tokio"] }
 zip = { version = "9.1.3", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [dev-dependencies]

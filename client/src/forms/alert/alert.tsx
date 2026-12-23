@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/switch"
 import { useState } from "react"
 import api, { apiErrorMessage } from "@/lib/api"
-import { useParams } from "react-router"
+import { Link, useParams } from "react-router"
 import { Alert } from "@/models/alert"
 
 // Decimal units (1 KB = 1000 B), like the network chart. The form keeps B/s.
@@ -113,9 +113,6 @@ export function AlertFrom(props: AlertFromProps) {
       net_rece_threshold: props.alert?.net_rece_threshold.Float64,
       net_send_threshold: props.alert?.net_send_threshold.Float64,
       duration: props.alert?.duration,
-      email: props.alert?.email.String,
-      discord: props.alert?.discord_webhook.String,
-      slack: props.alert?.slack_webhook.String,
       enabled: props.alert?.is_active.Int64 === 1
 
     },
@@ -155,6 +152,7 @@ export function AlertFrom(props: AlertFromProps) {
                 { value: 'mem', label: 'Memory' },
                 { value: 'disk', label: 'Disk' },
                 { value: 'net', label: 'Network' },
+                { value: 'service', label: 'Starred services' },
               ]
               return (
                 <FormItem>
@@ -241,13 +239,41 @@ export function AlertFrom(props: AlertFromProps) {
               )
               }
             /> </>}
-            
+
+          {form.watch("metric") === "service" && <>
+            <p className="text-sm text-muted-foreground">
+              Alerts when a starred service on this node fails or is no longer loaded, and again when it
+              recovers. Star services in the Services tab.
+            </p>
+            <FormField
+              control={form.control}
+              name="threshold"
+              render={({ field }) => (
+                <FormItem className="w-full">
+                  <FormLabel>Restarts that count as a loop (0 = off)</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="e.g. 3"
+                      type={"number"}
+                      min={0}
+                      value={field.value}
+                      onChange={(e) => field.onChange(+e.target.value)}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </>}
+
           <FormField
             control={form.control}
             name="duration"
             render={({ field }) => (
               <FormItem className="w-full">
-                <FormLabel>Duration (in minutes) </FormLabel> 
+                <FormLabel>
+                  {form.watch("metric") === "service" ? "Window, and wait before repeating (minutes)" : "Duration (in minutes)"}
+                </FormLabel>
                 <FormControl>
                   <Input
                     placeholder="Duration"
@@ -267,76 +293,6 @@ export function AlertFrom(props: AlertFromProps) {
           />
           <FormField
             control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem className="w-full">
-                <FormLabel>Email</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="Email"
-                    type={"email"}
-                    value={field.value}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      field.onChange(val);
-                    }}
-                  />
-                </FormControl>
-
-                <FormMessage />
-              </FormItem>
-            )
-            }
-          />
-          <FormField
-            control={form.control}
-            name="discord"
-            render={({ field }) => (
-              <FormItem className="w-full">
-                <FormLabel>Discord Webhook</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="Discord Webhook"
-                    type={"url"}
-                    value={field.value}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      field.onChange(val);
-                    }}
-                  />
-                </FormControl>
-
-                <FormMessage />
-              </FormItem>
-            )
-            }
-          />
-          <FormField
-            control={form.control}
-            name="slack"
-            render={({ field }) => (
-              <FormItem className="w-full">
-                <FormLabel>Slack Webhook</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="Slack Webhook"
-                    type={"url"}
-                    value={field.value}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      field.onChange(val);
-                    }}
-                  />
-                </FormControl>
-
-                <FormMessage />
-              </FormItem>
-            )
-            }
-          />
-
-          <FormField
-            control={form.control}
             name="enabled"
             render={({ field }) => (
               <FormItem className="flex flex-col justify-center w-full p-3 border rounded">
@@ -353,6 +309,10 @@ export function AlertFrom(props: AlertFromProps) {
               </FormItem>
             )}
           />
+          <p className="text-sm text-muted-foreground">
+            Alerts are sent to every destination an admin enables in{" "}
+            <Link to="/notifications" className="underline underline-offset-2">Settings → Notifications</Link>.
+          </p>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex items-center justify-end w-full pt-3">
             <Button type="submit" className="rounded-lg" size="sm" disabled={isPending}>

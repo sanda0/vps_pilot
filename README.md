@@ -1,7 +1,7 @@
 # VPS Pilot
 
 VPS Pilot is a **server monitoring and management platform** designed for private VPS servers.  
-It provides real-time monitoring, alerting, and project management (run declared commands, read logs, back up, cron jobs) — all from a single dashboard. Agents dial out to the hub, so your servers need no open ports.
+It provides real-time monitoring, systemd service monitoring, alerting, and project management (run declared commands, read logs, back up, cron jobs) — all from a single dashboard. Agents dial out to the hub, so your servers need no open ports.
 
 ---
 
@@ -21,14 +21,29 @@ It provides real-time monitoring, alerting, and project management (run declared
 
 ---
 
+### 🧩 Service Monitoring
+- Every systemd service on each server, read by the agent over D-Bus without root: state, uptime, restarts, memory and CPU
+- Filter by running, failed or starred, and search
+- Star the services that matter and get alerted when one fails, goes away, keeps restarting or recovers
+- Read-only: restarting a service is a command you declare in `config.vpspilot.json`
+
+---
+
 ### 🚨 Smart Alerting
-- Configure alerts based on metric thresholds
-- Multiple notification channels supported:
+- Configure alerts based on metric thresholds, or on starred services
+- Admins set where alerts go once, under **Settings → Notifications**, with a test button:
   - **Discord** ✅
   - **Email** ✅
   - **Slack** ✅
-- Alert conditions on CPU, memory, disk and network
-- Alert history and tracking
+- Alert conditions on CPU, memory, disk, network and services
+
+---
+
+### 🤖 AI Assistants (MCP)
+- Connect Claude Code, Claude Desktop or another MCP client to the hub at `/mcp`, with a token from **Settings → API tokens**
+- Viewer tokens read what the dashboard shows. Operator tokens can also run declared commands, start backups and rescan projects
+- Admins see every call under **Settings → Audit log**
+- What the tools return goes to the AI provider: read [AI assistants](https://vpspilot.dev/docs/mcp/) first
 
 ---
 
@@ -109,7 +124,7 @@ The `database` and `s3` keys are the *names* of variables in `env_file`, so pass
 | **Deployment**     | Single executable |
 
 ### Architecture
-- **Operational DB**: Users, nodes, alerts, projects, command runs, backup runs
+- **Operational DB**: Users, nodes, alerts, projects, command runs, backup runs, API tokens, MCP audit log
 - **Timeseries DB**: Metrics data (CPU, Memory, Network stats)
 - **Embedded UI**: React app bundled into Go binary
 - **Agent channel**: TLS server that receives metrics from enrolled agents (default port `55001`)
@@ -291,16 +306,17 @@ MAIL_USERNAME=your-email@gmail.com
 MAIL_PASSWORD=your-app-password
 MAIL_FROM_ADDRESS=noreply@example.com
 ```
+Restart the hub, then add the recipient as an Email destination under **Settings → Notifications**.
 
 ### Slack Alerts
 1. Go to your Slack workspace → **Apps → Incoming Webhooks**
 2. Create a new webhook for your desired channel
-3. Copy the webhook URL and paste it in the alert configuration in the dashboard
+3. Copy the webhook URL and add it as a Slack destination under **Settings → Notifications**
 
 ### Discord Alerts
 1. Go to your Discord server settings → **Integrations → Webhooks**
 2. Create a new webhook for your desired channel
-3. Copy the webhook URL and paste it in the alert configuration in the dashboard
+3. Copy the webhook URL and add it as a Discord destination under **Settings → Notifications**
 
 ---
 
@@ -441,8 +457,8 @@ ls server/cmd/app/dist/
 - [x] Docker Compose deployment
 - [x] Multi-user support with roles
 - [x] Hub install script (Nginx or Apache, Let's Encrypt, systemd)
-- [ ] Service monitoring (systemd units, alerts on failure)
-- [ ] MCP server for Claude Code and Claude Desktop
+- [x] Service monitoring (systemd units, alerts on failure)
+- [x] MCP server for Claude Code and Claude Desktop
 - [ ] API documentation (Swagger)
 - [ ] Mobile app
 
@@ -450,7 +466,7 @@ ls server/cmd/app/dist/
 
 ## 🤝 Contributing
 
-Contributions are welcome! Before you start:
+Contributions are welcome! [CONTRIBUTING.md](CONTRIBUTING.md) has the full guide, and everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md). Before you start:
 
 - Read [SCOPE.md](SCOPE.md): it lists what VPS Pilot does and what belongs in other tools.
 - Keep pull requests under 1000 changed lines and each commit under 200, with one concern per pull request.
@@ -467,7 +483,7 @@ Made with ❤️ by [Sandakelum](https://github.com/sanda0)
 
 ## 📜 License
 
-This project is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). Versions released before this change remain available under the MIT License.
+This project is licensed under the [MIT License](LICENSE).
 
 ---
 
@@ -475,6 +491,7 @@ This project is licensed under the [GNU Affero General Public License v3.0](LICE
 
 - **Website**: https://vpspilot.dev
 - **Agent**: [agent/](agent/) · [protocol](docs/PROTOCOL.md)
+- **MCP server**: [design](docs/MCP.md)
 - **Issues**: https://github.com/sanda0/vps_pilot/issues
 - **Documentation**: [docs/](docs/)
 

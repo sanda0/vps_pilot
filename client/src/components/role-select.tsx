@@ -12,16 +12,17 @@ interface RoleSelectProps {
   onChange: (role: Role) => void;
   disabled?: boolean;
   className?: string;
+  roles?: Role[]; // the choices, when not every role is allowed
 }
 
-export function RoleSelect({ value, onChange, disabled, className }: RoleSelectProps) {
+export function RoleSelect({ value, onChange, disabled, className, roles = ROLES }: RoleSelectProps) {
   return (
     <Select value={value} onValueChange={(v) => onChange(v as Role)} disabled={disabled}>
       <SelectTrigger className={className} aria-label="Role">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {ROLES.map((r) => (
+        {roles.map((r) => (
           <SelectItem key={r} value={r} className="capitalize">
             {r}
           </SelectItem>

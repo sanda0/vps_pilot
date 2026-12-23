@@ -47,26 +47,22 @@ func average(nums []float64) float64 {
 	return sum / float64(len(nums))
 }
 
-// sendAlertNotifications sends alert to all configured notification channels
-func sendAlertNotifications(alert db.GetActiveAlertsByNodeAndMetricRow, alertMsg AlertMsg) {
-	// Send Discord alert if webhook is configured
-	if alert.DiscordWebhook.String != "" {
-		if err := SendDiscordAlert(alert.DiscordWebhook.String, alertMsg); err != nil {
-			fmt.Printf("Failed to send Discord alert: %v\n", err)
-		}
+// sendAlertNotifications sends msg to every enabled notification
+// destination (Settings → Notifications). The email and webhooks stored on
+// each alert are no longer read.
+func sendAlertNotifications(ctx context.Context, repo *db.Repo, msg AlertMsg) {
+	dests, err := repo.Queries.ListEnabledNotificationDestinations(ctx)
+	if err != nil {
+		fmt.Println("Error listing notification destinations:", err)
+		return
 	}
-
-	// Send Email alert if email is configured
-	if alert.Email.String != "" {
-		if err := SendEmailAlert(alert.Email.String, alertMsg); err != nil {
-			fmt.Printf("Failed to send email alert: %v\n", err)
-		}
+	if len(dests) == 0 {
+		fmt.Println("Alert not sent: no notification destinations are enabled")
+		return
 	}
-
-	// Send Slack alert if webhook is configured
-	if alert.SlackWebhook.String != "" {
-		if err := SendSlackAlert(alert.SlackWebhook.String, alertMsg); err != nil {
-			fmt.Printf("Failed to send Slack alert: %v\n", err)
+	for _, d := range dests {
+		if err := (Notifier{}).Send(d.Kind, d.Target, msg); err != nil {
+			fmt.Printf("Failed to send %s alert to destination %d: %v\n", d.Kind, d.ID, err)
 		}
 	}
 }
@@ -101,7 +97,7 @@ func checkPercentUsage(ctx context.Context, repo *db.Repo, nodeId int32, metric 
 
 			lastAlertSentTime[int32(alert.ID)] = time.Now()
 			// send notifications to all configured channels
-			sendAlertNotifications(alert, AlertMsg{
+			sendAlertNotifications(ctx, repo, AlertMsg{
 				NodeName:     alert.NodeName.String,
 				NodeIp:       alert.NodeIp,
 				Metric:       label,
@@ -140,7 +136,7 @@ func checkNetworkUsage(ctx context.Context, repo *db.Repo, nodeId int32, netSend
 
 			lastAlertSentTime[int32(alert.ID)] = time.Now()
 			// send notifications to all configured channels
-			sendAlertNotifications(alert, AlertMsg{
+			sendAlertNotifications(ctx, repo, AlertMsg{
 				NodeName:     alert.NodeName.String,
 				NodeIp:       alert.NodeIp,
 				Metric:       "Network",

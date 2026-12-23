@@ -19,6 +19,7 @@ Everything a project can do is declared in that project's own `config.vpspilot.j
 | Back up | Zip declared folders, the env file and a database dump |
 | Schedule | Cron jobs declared per project, with last run and output |
 | Watch services | State, uptime, restarts, memory and CPU of each server's systemd services, read-only; alert when a starred one fails or keeps restarting. Restarting a service is a declared command |
+| Connect AI assistants | An MCP server in the hub, so Claude Code or Claude Desktop can read what the dashboard shows and, with an operator's token, run declared commands, start backups and rescan projects |
 
 ## Out of scope
 
@@ -36,4 +37,5 @@ Those belong to Coolify, Dokploy, Ansible or plain SSH.
 2. **No command execution over an unauthenticated agent channel.** Agents enroll with a one-time join token and connect over TLS.
 3. **Nodes are identified by agent ID, not IP.**
 4. **Keep it light.** One hub binary, SQLite, no external services required.
-5. The agent lives in `agent/` and is written in Rust. Hub and agent talk over the protocol in `docs/PROTOCOL.md`.
+5. **MCP tools never do more than the dashboard.** Each call uses a user's API token, is limited by that user's role and is written to the audit log. See `docs/MCP.md`.
+6. The agent lives in `agent/` and is written in Rust. Hub and agent talk over the protocol in `docs/PROTOCOL.md`.

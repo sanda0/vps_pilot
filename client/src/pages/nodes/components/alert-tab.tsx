@@ -68,9 +68,7 @@ export default function AlertTab() {
             isEnable={alert.is_active.Int64 === 1}
             net_recv={alert.net_rece_threshold.Float64}
             net_sent={alert.net_send_threshold.Float64}
-            email={alert.email.String}
-            discord={alert.discord_webhook.String}
-            slack={alert.slack_webhook.String}
+            duration={alert.duration}
             onDeleteClick={canManage ? onAlertDelete : undefined}
             onEditClick={canManage ? onAlertEdit : undefined}
           ></AlertCard>

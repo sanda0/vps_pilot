@@ -164,3 +164,81 @@ func TestAlertSendersTimeOut(t *testing.T) {
 		})
 	}
 }
+
+func TestResolvedAlertsSayRecovered(t *testing.T) {
+	var body string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		body = string(raw)
+	}))
+	defer srv.Close()
+
+	alert := testAlert()
+	for _, resolved := range []bool{false, true} {
+		alert.Resolved = resolved
+		if err := SendDiscordAlert(srv.URL, alert); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(body, "RECOVERED"); got != resolved || strings.Contains(body, "ALERT") == resolved {
+			t.Errorf("Discord resolved=%v: %s", resolved, body)
+		}
+		if err := SendSlackAlert(srv.URL, alert); err != nil {
+			t.Fatal(err)
+		}
+		color := map[bool]string{false: `"color":"danger"`, true: `"color":"good"`}[resolved]
+		if strings.Contains(body, "RECOVERED") != resolved || !strings.Contains(body, color) {
+			t.Errorf("Slack resolved=%v: %s", resolved, body)
+		}
+	}
+}
+
+func TestNotifierSendsByKind(t *testing.T) {
+	var bodies []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		bodies = append(bodies, string(raw))
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+
+	msg := testAlert()
+	msg.Test = true
+	for _, kind := range []string{KindDiscord, KindSlack} {
+		if err := (Notifier{}).Send(kind, srv.URL, msg); err != nil {
+			t.Fatalf("Send(%s) error = %v", kind, err)
+		}
+	}
+	if len(bodies) != 2 || !strings.Contains(bodies[0], `"content"`) || !strings.Contains(bodies[1], `"attachments"`) {
+		t.Fatalf("bodies = %q, want one Discord then one Slack payload", bodies)
+	}
+	if !strings.Contains(bodies[0], "TEST") || !strings.Contains(bodies[1], "TEST") {
+		t.Errorf("test message without a TEST heading: %q", bodies)
+	}
+	if err := (Notifier{}).Send("sms", "+1", msg); err == nil {
+		t.Error("Send(sms) succeeded, want an unknown kind error")
+	}
+}
+
+func TestEmailConfigured(t *testing.T) {
+	for _, k := range []string{"MAIL_HOST", "MAIL_PORT", "MAIL_USERNAME", "MAIL_PASSWORD", "MAIL_FROM_ADDRESS"} {
+		t.Setenv(k, "")
+	}
+	if (Notifier{}).EmailConfigured() {
+		t.Error("EmailConfigured() = true with no MAIL_* settings")
+	}
+	if err := (Notifier{}).Send(KindEmail, "ops@example.com", testAlert()); err == nil || !strings.Contains(err.Error(), "MAIL_HOST") {
+		t.Errorf("Send(email) error = %v, want one naming the missing settings", err)
+	}
+	t.Setenv("MAIL_HOST", "smtp.example.com")
+	t.Setenv("MAIL_PORT", "587")
+	t.Setenv("MAIL_USERNAME", "u")
+	t.Setenv("MAIL_PASSWORD", "p")
+	t.Setenv("MAIL_FROM_ADDRESS", "hub@example.com")
+	if !(Notifier{}).EmailConfigured() {
+		t.Error("EmailConfigured() = false with every MAIL_* setting")
+	}
+	t.Setenv("MAIL_PORT", "smtp")
+	if (Notifier{}).EmailConfigured() {
+		t.Error("EmailConfigured() = true with a non-numeric MAIL_PORT")
+	}
+}

@@ -31,7 +31,11 @@ cloud account.
 
 - **Monitoring.** CPU (per core), memory, disk and network traffic for each
   server, charted over 5 minutes up to 7 days, and whether its agent is online.
-- **[Alerts](/docs/alerts/).** CPU, memory, disk and network thresholds, sent to Discord, Slack or email.
+- **[Alerts](/docs/alerts/).** CPU, memory, disk and network thresholds, and
+  starred services, sent to the Discord, Slack and email destinations you set
+  once for the hub.
+- **[Services](/docs/services/).** Every systemd service on a server, with its
+  state, uptime, restarts, memory and CPU, read-only.
 - **[Projects](/docs/projects/).** The agent finds every `config.vpspilot.json` on the server and
   the dashboard lists those projects, with per-server scan settings.
 - **[Run commands](/docs/projects/#run-a-command).** Run a command a project
@@ -44,15 +48,13 @@ cloud account.
   schedules its config declares, and see each job's last run and output.
 - **[Users and roles](/docs/users/).** Give each person their own login as a
   viewer, operator or admin.
+- **[AI assistants](/docs/mcp/).** Let Claude Code, Claude Desktop or another
+  MCP client read what the dashboard shows and, if you allow it, run declared
+  commands. Every call is in an audit log.
 - **[Install](/docs/install/).** One command installs the hub with Nginx or
   Apache and HTTPS, or run it with Docker Compose.
 - **Nodes.** Add a server with a join token, re-enroll it on a new machine
   without losing its history, or revoke its key.
-
-{{< callout soon >}}
-Service monitoring and an MCP server for Claude Code and Claude Desktop are
-planned.
-{{< /callout >}}
 
 ## The rule that shapes everything
 
@@ -63,6 +65,14 @@ command, never a command string, so even a compromised hub can't run anything
 the server owner didn't write down. [Security](/docs/security/) has the
 details.
 
+## License
+
+VPS Pilot is free and open source under the
+[MIT License](https://github.com/sanda0/vps_pilot/blob/main/LICENSE). You can
+use it, change it and run it for yourself or your clients, commercially or
+not. To help build it, read
+[CONTRIBUTING.md](https://github.com/sanda0/vps_pilot/blob/main/CONTRIBUTING.md).
+
 ## Where to go next
 
 - [Quick start](/docs/quick-start/): install the hub, log in and connect your
@@ -72,5 +82,6 @@ details.
 - [Agent](/docs/agent/): flags, environment variables and exit codes.
 - [Configuration](/docs/configuration/): the `.env` file and the hub's
   command-line flags.
+- [AI assistants](/docs/mcp/): connect Claude Code or Claude Desktop.
 - [Security](/docs/security/): how agents authenticate and what a hub can do.
 - [Scope](/docs/scope/): what VPS Pilot will and won't do.

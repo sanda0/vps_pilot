@@ -18,7 +18,7 @@ pub struct SystemInfo {
     pub total_memory: u64,
     pub agent_version: &'static str,
     /// What this agent can do beyond stats and projects (docs/PROTOCOL.md).
-    pub features: &'static [&'static str],
+    pub features: Vec<&'static str>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -92,7 +92,7 @@ impl Collector {
             cpus: self.sys.cpus().len(),
             total_memory: self.sys.total_memory(),
             agent_version: crate::VERSION,
-            features: &["commands", "logs", "backups", "cron"],
+            features: vec!["commands", "logs", "backups", "cron"],
         }
     }
 

@@ -121,6 +121,7 @@ next `connected` gets `auth_failed`.
 | `backup_started` | agent → hub | `BackupStarted` |
 | `backup_result` | agent → hub | `BackupResult` |
 | `cron_result` | agent → hub | `CronResult`, see [Cron jobs](#cron-jobs) |
+| `services` | agent → hub | `ServiceList`, see [Services](#services) |
 
 ## Projects
 
@@ -334,12 +335,45 @@ couldn't send and sends them after it reconnects. The hub de-duplicates by
 | `rejected` | Not started: a check failed; `error` says which |
 | `failed` | Couldn't be started |
 
+## Services
+
+The agent reports the server's systemd services: state, restarts, memory and
+CPU. It only reads. The hub sends nothing for services and can't start, stop
+or restart one; to restart a service from the dashboard, declare the command
+in a project's `commands`.
+
+```text
+agent → hub   services   { units: [ … ] }   (every 30 s, and soon after a unit changes state)
+```
+
+Only agents whose `SystemInfo.features` contains `"services"` report
+services. The agent advertises it only if it reached systemd when it started,
+so a container or a server without systemd shows that services aren't
+available rather than an empty list.
+
+- **What it reads.** `org.freedesktop.systemd1` on the system bus, over
+  D-Bus. It calls `ListUnits` and reads unit properties, which needs no
+  privileges, and never calls a method that changes a unit.
+- **Which units.** Every loaded unit whose name ends in `.service`: running,
+  failed and stopped. Units installed but never loaded don't appear. At most
+  1000, sorted by name.
+- **When.** A snapshot with every unit's details every 30 seconds, the first
+  right after the handshake. Every 5 seconds the agent also calls
+  `ListUnits` alone, and sends a snapshot at once if a unit's `active_state`
+  changed or a unit appeared or went away.
+- **Complete.** Each message holds every unit; a unit missing from it is no
+  longer loaded. Snapshots aren't kept while the hub is unreachable.
+
+The hub keeps only the latest state, and decides what counts as a failure or
+a restart loop.
+
 ## Payloads
 
 `SystemInfo`. `hostname` names the node on first enrollment; `total_memory`
 is in bytes. `agent_version` and `features` were added in v0.3; when they're
 missing, the hub treats the agent as having no features. The features are
-`commands` (v0.3), `logs` (v0.4), `backups` (v0.5) and `cron` (v0.6).
+`commands` (v0.3), `logs` (v0.4), `backups` (v0.5), `cron` (v0.6) and
+`services` (v0.8).
 
 ```json
 {
@@ -350,8 +384,8 @@ missing, the hub treats the agent as having no features. The features are
   "kernel_version": "6.8.0-45-generic",
   "cpus": 4,
   "total_memory": 8221474816,
-  "agent_version": "v0.7.0",
-  "features": ["commands", "logs", "backups", "cron"]
+  "agent_version": "v0.9.0",
+  "features": ["commands", "logs", "backups", "cron", "services"]
 }
 ```
 
@@ -517,5 +551,44 @@ config. `output` is the last 64 KiB of stdout and stderr together. `run_as`,
   "output": "Pruned 120 records.\n",
   "truncated": false,
   "error": ""
+}
+```
+
+`ServiceList`. `since` is when `active_state` last changed (systemd's
+`StateChangeTimestamp`), in Unix seconds; while a unit is `active`, now minus
+`since` is its uptime. `restarts` counts automatic restarts by systemd
+(`NRestarts`); systemd resets it, for example on `systemctl reset-failed`, so
+the hub treats a drop as a reset. `memory` is in bytes (`MemoryCurrent`).
+`cpu_percent` is CPU used since the previous snapshot as a percentage of one
+core, so it can pass 100. `memory` and `cpu_percent` are `null` when the
+unit isn't running or systemd's accounting is off, and `cpu_percent` is also
+`null` in the first snapshot. `description` is cut to 256 characters.
+
+```json
+{
+  "units": [
+    {
+      "name": "nginx.service",
+      "description": "A high performance web server and a reverse proxy server",
+      "load_state": "loaded",
+      "active_state": "active",
+      "sub_state": "running",
+      "since": 1792915200,
+      "restarts": 0,
+      "memory": 12582912,
+      "cpu_percent": 0.4
+    },
+    {
+      "name": "queue-worker.service",
+      "description": "Shop queue worker",
+      "load_state": "loaded",
+      "active_state": "failed",
+      "sub_state": "failed",
+      "since": 1792918800,
+      "restarts": 5,
+      "memory": null,
+      "cpu_percent": null
+    }
+  ]
 }
 ```
