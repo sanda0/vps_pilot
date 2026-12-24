@@ -344,6 +344,45 @@ pub struct BackupResult {
     pub error: String,
 }
 
+/// Sent by the agent in `cron_result`, once per scheduled run.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct CronResult {
+    pub run_id: String,
+    pub project_path: String,
+    pub command: String,
+    pub schedule: String,
+    pub scheduled_at: u64,
+    pub status: ExitStatus,
+    pub exit_code: Option<i32>,
+    pub run_as: String,
+    pub duration_ms: u64,
+    pub output: String,
+    pub truncated: bool,
+    pub error: String,
+}
+
+/// Sent by the agent in `services`: every loaded systemd service.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ServiceList {
+    pub units: Vec<ServiceInfo>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ServiceInfo {
+    pub name: String,
+    pub description: String,
+    pub load_state: String,
+    pub active_state: String,
+    pub sub_state: String,
+    /// Unix seconds when `active_state` last changed.
+    pub since: Option<u64>,
+    pub restarts: u32,
+    /// Bytes.
+    pub memory: Option<u64>,
+    /// Percent of one core since the previous snapshot.
+    pub cpu_percent: Option<f64>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -446,43 +485,4 @@ mod tests {
             assert!(read_frame(&mut buf.as_slice()).await.is_err());
         }
     }
-}
-
-/// Sent by the agent in `cron_result`, once per scheduled run.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct CronResult {
-    pub run_id: String,
-    pub project_path: String,
-    pub command: String,
-    pub schedule: String,
-    pub scheduled_at: u64,
-    pub status: ExitStatus,
-    pub exit_code: Option<i32>,
-    pub run_as: String,
-    pub duration_ms: u64,
-    pub output: String,
-    pub truncated: bool,
-    pub error: String,
-}
-
-/// Sent by the agent in `services`: every loaded systemd service.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct ServiceList {
-    pub units: Vec<ServiceInfo>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct ServiceInfo {
-    pub name: String,
-    pub description: String,
-    pub load_state: String,
-    pub active_state: String,
-    pub sub_state: String,
-    /// Unix seconds when `active_state` last changed.
-    pub since: Option<u64>,
-    pub restarts: u32,
-    /// Bytes.
-    pub memory: Option<u64>,
-    /// Percent of one core since the previous snapshot.
-    pub cpu_percent: Option<f64>,
 }
