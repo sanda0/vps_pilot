@@ -2,7 +2,6 @@ package tcpserver
 
 import (
 	"bytes"
-	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -69,11 +68,6 @@ func (Notifier) EmailConfigured() bool {
 	return err == nil
 }
 
-type mailConfig struct {
-	host, username, password, from string
-	port                           int
-}
-
 func mailSettings() (mailConfig, error) {
 	c := mailConfig{
 		host:     os.Getenv("MAIL_HOST"),
@@ -90,6 +84,8 @@ func mailSettings() (mailConfig, error) {
 		return c, fmt.Errorf("invalid email port: %v", err)
 	}
 	c.port = port
+	skip, _ := strconv.ParseBool(os.Getenv("MAIL_TLS_SKIP_VERIFY"))
+	c.skipVerify = skip || isLoopback(c.host)
 	return c, nil
 }
 
@@ -166,12 +162,7 @@ func SendEmailAlert(toEmail string, alert AlertMsg) error {
 
 	m.SetBody("text/html", body)
 
-	// Create dialer
-	d := gomail.NewDialer(cfg.host, cfg.port, cfg.username, cfg.password)
-	d.TLSConfig = &tls.Config{InsecureSkipVerify: true}
-
-	// Send the email
-	if err := d.DialAndSend(m); err != nil {
+	if err := sendMail(cfg, m); err != nil {
 		return fmt.Errorf("failed to send email: %v", err)
 	}
 

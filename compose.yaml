@@ -29,6 +29,7 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
+      MAIL_TLS_SKIP_VERIFY: ${MAIL_TLS_SKIP_VERIFY:-}
     volumes:
       - vps_pilot_data:/data
 

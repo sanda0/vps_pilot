@@ -133,7 +133,5 @@ the details.
 
 ## Known limitations
 
-- The hub doesn't verify the SMTP server's TLS certificate when it sends
-  email alerts.
 - Alert webhook URLs are stored in the hub's database in plain text, like the
   rest of the alert settings.

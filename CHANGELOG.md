@@ -6,6 +6,12 @@ User-facing changes to VPS Pilot. The format follows
 
 ## Unreleased
 
+### Upgrade notes
+- Email alerts now need an SMTP server with encryption and a valid
+  certificate, unless it's on the same machine as the hub. After the upgrade,
+  send a test email from **Settings → Notifications**. If your server has a
+  self-signed certificate or no encryption, set `MAIL_TLS_SKIP_VERIFY=true`.
+
 ### Added
 - The agent reports unknown fields in `config.vpspilot.json`, such as
   `command` instead of `commands`, under **Problems in the last scan**. They
@@ -25,6 +31,10 @@ User-facing changes to VPS Pilot. The format follows
 ### Removed
 - The hub's `-create-makefile` flag, which wrote a makefile for working on the
   hub's code. Use the repository's own `Makefile`.
+
+### Security
+- The hub checks the SMTP server's TLS certificate, and no longer sends the
+  SMTP password or alerts to another machine without encryption.
 
 ## v0.9.1 - 2026-12-23
 
