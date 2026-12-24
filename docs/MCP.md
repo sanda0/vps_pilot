@@ -4,6 +4,8 @@
 
 The hub serves the [Model Context Protocol](https://modelcontextprotocol.io) so that AI assistants such as Claude Code and Claude Desktop can read what the dashboard shows and, if allowed, start the same actions. It is part of the hub binary. Agents and the [agent protocol](PROTOCOL.md) don't change.
 
+From v1.0.0, a tool's name and arguments don't change within 1.x: new arguments are optional, and new tools can be added. The wording of results can change, and results can gain fields.
+
 ## Transport
 
 - Streamable HTTP at `/mcp`, on the same port and domain as the dashboard.
