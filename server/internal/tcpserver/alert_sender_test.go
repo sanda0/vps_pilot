@@ -242,3 +242,29 @@ func TestEmailConfigured(t *testing.T) {
 		t.Error("EmailConfigured() = true with a non-numeric MAIL_PORT")
 	}
 }
+
+func TestMailSkipVerifySetting(t *testing.T) {
+	for _, k := range []string{"MAIL_USERNAME", "MAIL_PASSWORD", "MAIL_FROM_ADDRESS"} {
+		t.Setenv(k, "x")
+	}
+	t.Setenv("MAIL_PORT", "587")
+	for _, tc := range []struct {
+		host, setting string
+		want          bool
+	}{
+		{"smtp.example.com", "", false},
+		{"smtp.example.com", "false", false},
+		{"smtp.example.com", "maybe", false},
+		{"smtp.example.com", "true", true},
+		{"localhost", "", true},
+		{"127.0.0.1", "", true},
+		{"192.168.1.5", "", false},
+	} {
+		t.Setenv("MAIL_HOST", tc.host)
+		t.Setenv("MAIL_TLS_SKIP_VERIFY", tc.setting)
+		cfg, err := mailSettings()
+		if err != nil || cfg.skipVerify != tc.want {
+			t.Errorf("%s with %q: skipVerify %v, %v; want %v", tc.host, tc.setting, cfg.skipVerify, err, tc.want)
+		}
+	}
+}
