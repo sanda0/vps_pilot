@@ -42,8 +42,9 @@ variables always win over values in the file.
 | `MAIL_USERNAME` | none | SMTP user. |
 | `MAIL_PASSWORD` | none | SMTP password. |
 | `MAIL_FROM_ADDRESS` | none | Sender address, for example `noreply@example.com`. |
+| `MAIL_TLS_SKIP_VERIFY` | `false` | From v0.10.0. `true` sends email even if the SMTP server has no valid TLS certificate or no encryption. See [Alerts](/docs/alerts/#email). |
 
-Email alerts need all five `MAIL_` settings. If one is missing, the hub skips
+Email alerts need the first five `MAIL_` settings. If one is missing, the hub skips
 email and logs why. See [Alerts](/docs/alerts/#email).
 
 ## Command-line flags

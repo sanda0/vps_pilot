@@ -107,5 +107,13 @@ editing `.env`, then add the recipient's address as an **Email**
 destination. Gmail and most other providers need an app password rather than
 your login password.
 
+From v0.10.0, the hub only sends email over an encrypted connection (port 465,
+or STARTTLS on other ports) to a server with a valid certificate for
+`MAIL_HOST`. Otherwise the email fails, and **Send test** shows why. A server
+on the same machine (`localhost`) isn't checked. For a server you trust on
+your own network, with a self-signed certificate or no encryption, set
+`MAIL_TLS_SKIP_VERIFY=true`; anyone between the hub and that server could then
+read the SMTP password.
+
 See [Configuration](/docs/configuration/#the-env-file) for the other hub
 settings.
