@@ -77,6 +77,10 @@ The service runs as the `vps-pilot` user with systemd's sandboxing.
 
 ### Upgrade
 
+Stop the hub and copy its data directory first: going back to an older hub isn't supported.
+[Versions and compatibility](/docs/compatibility/) says what stays the same
+between releases.
+
 Run the same command again. It replaces the hub and keeps `hub.env`, the
 data and your logins. Add `--domain` to move an installed hub onto a domain
 later. Running with `--domain` again rewrites the web server site and

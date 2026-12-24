@@ -9,6 +9,15 @@ agent port (`55001` by default, `-agent-port` or `AGENT_PORT`). This page
 is the contract. The reference agent lives in `agent/`, and the hub's Go types
 are in `server/internal/tcpserver/types.go`.
 
+## Compatibility
+
+From v1.0.0, any 1.x agent works with any 1.x hub, whichever is newer. There
+is no protocol version number. Instead, both sides ignore message types and
+fields they don't know, and nothing is removed, renamed or given another
+meaning within 1.x. An agent lists what it can do in `features`, and the hub
+checks that before it sends a request older agents don't know. See
+[Versions and compatibility](/docs/compatibility/).
+
 ## Transport
 
 - **TLS 1.3** only. The hub presents a self-signed certificate created on

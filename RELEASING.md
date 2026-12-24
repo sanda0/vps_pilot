@@ -14,8 +14,8 @@ requests. Only maintainers tag releases, but every contributor helps by keeping
     users (a protocol change old agents can't speak, a renamed setting or flag,
     a migration that can't be undone).
   - **PATCH** (`0.2.0` → `0.2.1`): bug and security fixes only.
-- `1.0.0` comes once the agent protocol, the `config.vpspilot.json` fields, the
-  `.env` names and the hub flags are stable.
+- From `1.0.0`, what users rely on stays the same until `2.0.0`: see
+  [What 1.x promises](#what-1x-promises).
 - Release candidates use the dotted form: `v0.2.0-rc.1`, `v0.2.0-rc.2`. The
   release workflow marks tags containing `alpha`, `beta` or `rc` as
   pre-releases.
@@ -23,6 +23,26 @@ requests. Only maintainers tag releases, but every contributor helps by keeping
   is fixed by the next patch.
 - `v0.0.1` to `v0.0.5` are milestone tags added after the fact. They have no
   published binaries.
+
+## What 1.x promises
+
+[Versions and compatibility](https://vpspilot.dev/docs/compatibility/) tells
+users what they can rely on. In short, from `1.0.0` a minor or patch release
+never removes, renames or changes the meaning of:
+
+- a message or field of the [agent protocol](docs/PROTOCOL.md): any 1.x agent
+  works with any 1.x hub, in both directions;
+- a `config.vpspilot.json` field;
+- a hub or agent setting: environment variables and command-line flags;
+- an MCP tool's name or arguments.
+
+A change that breaks one of these needs `2.0.0`. To rename something, add the
+new name and keep the old one working. New things are optional, with a default
+that keeps the old behaviour. The only exception is a security problem that
+can't be fixed another way, and that goes in the upgrade notes.
+
+Not covered: the `/api/v1` HTTP API, the database schema, and the wording of
+logs, errors, alerts and MCP results.
 
 ## What this means for your pull request
 
@@ -41,12 +61,14 @@ requests. Only maintainers tag releases, but every contributor helps by keeping
    rewrites data), add it under `### Upgrade notes` in the `Unreleased`
    section and mention it in the PR description.
 5. **Keep old agents working.** Users upgrade the hub first and their agents
-   later. A new hub must work with agents from the previous minor release:
+   later. A new hub must work with agents from the previous minor release, and
+   from `1.0.0` with every 1.x agent. A new agent must work with those hubs
+   too:
    - add new message types or optional fields instead of changing existing
      ones (both sides ignore types they don't know);
    - never rename or remove a field or message type an older agent uses; mark
      it deprecated in [docs/PROTOCOL.md](docs/PROTOCOL.md) and remove it one
-     minor release later;
+     minor release later, or from `1.0.0` in the next major one;
    - update `docs/PROTOCOL.md` in the same PR as the code.
 
    CI runs each PR's hub and agent against the latest release, in both
@@ -54,7 +76,7 @@ requests. Only maintainers tag releases, but every contributor helps by keeping
    `test/compat/compat.mjs`.
 6. **Keep config files working.** New `config.vpspilot.json` fields are
    optional with a default. A file that worked in one release keeps working in
-   the next.
+   the next. The same goes for settings, flags and MCP tool arguments.
 7. **Migrations go forward.** They run on every hub start. Write the
    `down.sql` too, but don't rely on it, and don't add destructive migrations
    in a patch release.

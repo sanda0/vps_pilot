@@ -5,13 +5,12 @@ take security reports seriously.
 
 ## Supported versions
 
-Security fixes go into the latest release. While VPS Pilot is `0.x`, only the
-newest minor version gets patches: upgrade the hub and agents to the latest
-release before reporting.
+Security fixes go into the latest release only: upgrade the hub and agents to
+it before reporting.
 
 | Version          | Supported |
 | ---------------- | --------- |
-| Latest `0.x`     | Yes       |
+| Latest release   | Yes       |
 | Older versions   | No        |
 
 ## Reporting a vulnerability

@@ -2,6 +2,18 @@
 
 The hub and the agent (`agent/`) talk over a single long-lived TCP connection on port `55001` (`-agent-port` / `AGENT_PORT`). This document is the contract. Any agent implementation that follows it works with the hub.
 
+## Compatibility
+
+From v1.0.0, any 1.x agent works with any 1.x hub, whichever is newer. There is no protocol version number. Instead:
+
+- Both sides ignore message types and fields they don't know. A type or field is never removed, renamed or given another meaning within 1.x.
+- A new field is optional, and the receiver treats a missing one like the older version did.
+- An agent lists what it can do in `SystemInfo.features`. The hub must check it before it sends a request that older agents don't know, because they would ignore it and never answer.
+- An agent must not rely on the hub knowing a new message. An older hub ignores it.
+- A new value for a field with a fixed set of values, such as `status`, counts as a change: older versions don't expect it.
+
+CI runs each pull request against the latest release in both directions (`make compat`).
+
 ## Transport
 
 - **TLS 1.3** only. The hub presents a self-signed certificate, generated on first start in `$DB_PATH/tls/agent-hub.{crt,key}`. You can supply your own with `-agent-tls-cert` / `-agent-tls-key`.
