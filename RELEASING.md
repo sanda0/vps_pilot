@@ -48,6 +48,10 @@ requests. Only maintainers tag releases, but every contributor helps by keeping
      it deprecated in [docs/PROTOCOL.md](docs/PROTOCOL.md) and remove it one
      minor release later;
    - update `docs/PROTOCOL.md` in the same PR as the code.
+
+   CI runs each PR's hub and agent against the latest release, in both
+   directions (`make compat`). When you add a message, add a check for it to
+   `test/compat/compat.mjs`.
 6. **Keep config files working.** New `config.vpspilot.json` fields are
    optional with a default. A file that worked in one release keeps working in
    the next.

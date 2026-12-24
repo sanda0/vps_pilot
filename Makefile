@@ -13,7 +13,7 @@ export HUB_PORT
 
 .DEFAULT_GOAL := help
 .PHONY: help dev hub ui agent agent-reset install superuser migrate sqlc \
-        test lint fmt build clean extension site-dev site-build ensure-dist ensure-bun
+        test compat lint fmt build clean extension site-dev site-build ensure-dist ensure-bun
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -58,6 +58,9 @@ test: ensure-dist ensure-bun ## Run hub, agent and extension tests, type-check t
 	cd agent && cargo test
 	cd client && bun run build
 	node --test extension/test/*.test.js
+
+compat: ## Test this hub and agent against the latest release, or VERSION=v0.9.1
+	test/compat/run.sh $(VERSION)
 
 lint: ensure-dist ensure-bun ## go vet, rustfmt check, clippy, eslint
 	cd server && go vet ./...
