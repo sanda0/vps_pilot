@@ -1,11 +1,16 @@
 # VPS Pilot
 
-VPS Pilot is a **server monitoring and management platform** designed for private VPS servers.  
-It provides real-time monitoring, systemd service monitoring, alerting, and project management (run declared commands, read logs, back up, cron jobs) — all from a single dashboard. Agents dial out to the hub, so your servers need no open ports.
+[![Release](https://img.shields.io/github/v/release/sanda0/vps_pilot)](https://github.com/sanda0/vps_pilot/releases/latest)
+[![CI](https://github.com/sanda0/vps_pilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sanda0/vps_pilot/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/sanda0/vps_pilot)](LICENSE)
+
+**One self-hosted dashboard for the handful of Linux servers you run.** See metrics, services and logs, get alerts, run deploys and back up to S3.
+
+The hub is a single Go binary with the dashboard built in. A small Rust agent on each server dials out to it, so the servers you monitor need no open ports. The dashboard can only run commands you've already written into a file on the server.
 
 [![A tour of the VPS Pilot dashboard: servers, live metrics, services, running a deploy, logs and backups](docs/tour.webp)](https://vpspilot.dev)
 
----
+[Website](https://vpspilot.dev) · [Quick start](https://vpspilot.dev/docs/quick-start/) · [Docs](https://vpspilot.dev/docs/) · [Changelog](CHANGELOG.md)
 
 ## Install
 
@@ -88,119 +93,10 @@ make dev                         # hub on :8080, dashboard on http://localhost:5
 
 [CONTRIBUTING.md](CONTRIBUTING.md) covers running a local agent, the repository layout and how to send a pull request. The hub and agent talk over a [documented protocol](docs/PROTOCOL.md).
 
-## 🔐 Security Notes
+## Contributing
 
-- If you set your own `TOKEN_SECRET`, make it long and random (`openssl rand -hex 32`); if not, the hub generates one in `data/`
-- Keep the `data/` directory in a secure, backed-up location
-- Use HTTPS in production (put a reverse proxy like nginx or Caddy in front)
-- Agents authenticate with a per-node key issued at enrollment; join tokens are single-use and expire after 1 hour
-- Keep `data/tls/` with the database: agents pin the hub certificate's fingerprint, so losing it means re-enrolling every agent
-- Optionally restrict TCP port `55001` to your servers' IPs via firewall rules
-- Agents dial out to the hub; servers need no open ports
-- The hub sends command *names*, never command strings: an agent only runs, reads or backs up what its project's `config.vpspilot.json` declares, as the owner of that file
-- Backup zips stay on the server and in the project's bucket; database passwords and S3 keys are read from the env file on the server, never sent to the hub
+Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) or a [good first issue](https://github.com/sanda0/vps_pilot/labels/good%20first%20issue). Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
----
+## License
 
-## 🐛 Troubleshooting
-
-**Build fails:**
-```sh
-# Check the frontend builds cleanly
-cd client && bun run build
-
-# Check the Go code compiles
-cd server && go build .
-```
-
-**Server won't start:**
-```sh
-# Check if port 8080 is already in use
-lsof -i :8080
-
-# Check database directory permissions
-ls -la server/data/
-
-# Verify .env exists
-ls -la server/.env
-```
-
-**UI doesn't load after build:**
-```sh
-# Check that dist was copied into the server
-ls server/cmd/app/dist/
-
-# If missing, rebuild
-./build.sh
-```
-
-**Metrics not showing up:**
-- Ensure the agent is installed, enrolled (**Nodes → Add node**) and running on the target node
-- If the agent exits with code `3`, its credentials were rejected; re-enroll it from the node page
-- Check that TCP port `55001` is open and reachable from the node
-- Verify the node is registered in the dashboard
-
----
-
-## 📅 Roadmap
-
-- [x] Real-time metrics collection (CPU, Memory, Network, Disk)
-- [x] WebSocket-based live updates
-- [x] Discord alert integration
-- [x] Email alert integration
-- [x] Slack alert integration
-- [x] SQLite dual-database architecture
-- [x] Embedded UI in single binary
-- [x] User authentication with JWT
-- [x] Authenticated agent enrollment + TLS on the agent channel
-- [x] Rust agent in this repo (`agent/`)
-- [x] Project discovery via `config.vpspilot.json` (per-node scan settings, manual paths)
-- [x] Run named project commands (declared in the config file only) with audit log
-- [x] Log tailing for declared log folders
-- [x] Project backups (database + directories)
-- [x] Cron jobs declared per project
-- [x] Install script + systemd unit for the agent
-- [x] Docker Compose deployment
-- [x] Multi-user support with roles
-- [x] Hub install script (Nginx or Apache, Let's Encrypt, systemd)
-- [x] Service monitoring (systemd units, alerts on failure)
-- [x] MCP server for Claude Code and Claude Desktop
-- [ ] API documentation (Swagger)
-- [ ] Mobile app
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! [CONTRIBUTING.md](CONTRIBUTING.md) has the full guide, and everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md). Before you start:
-
-- Read [SCOPE.md](SCOPE.md): it lists what VPS Pilot does and what belongs in other tools.
-- Keep pull requests under 1000 changed lines and each commit under 200, with one concern per pull request.
-- Run `make lint test` before pushing.
-- If your change affects users, add a line to [CHANGELOG.md](CHANGELOG.md). [RELEASING.md](RELEASING.md) explains versions and releases.
-
----
-
-## 🧑‍💻 Author
-
-Made with ❤️ by [Sandakelum](https://github.com/sanda0)
-
----
-
-## 📜 License
-
-This project is licensed under the [MIT License](LICENSE).
-
----
-
-## 🔗 Links
-
-- **Website**: https://vpspilot.dev
-- **Agent**: [agent/](agent/) · [protocol](docs/PROTOCOL.md)
-- **MCP server**: [design](docs/MCP.md)
-- **Issues**: https://github.com/sanda0/vps_pilot/issues
-- **Documentation**: [docs/](docs/)
-
----
-
-**⭐ Star this repo if you find it useful!**
+[MIT](LICENSE). Made by [Sandakelum](https://github.com/sanda0).
