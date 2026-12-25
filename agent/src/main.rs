@@ -135,7 +135,8 @@ async fn connect_systemd() -> Option<Arc<systemd::Systemd>> {
 
 /// Resolves on SIGINT or SIGTERM. Returning from main then ends the session,
 /// which stops running project commands; the default SIGTERM action would
-/// kill the agent and leave them running.
+/// kill the agent and leave them running. Keep one future for the agent's
+/// lifetime: a signal that arrives while none exists is lost.
 async fn shutdown_signal() {
     use tokio::signal::unix::{SignalKind, signal};
     match signal(SignalKind::terminate()) {
@@ -222,6 +223,8 @@ async fn main() -> ExitCode {
     let projects = backups.watch_projects();
     let mut cron_out = cronjobs::spawn(command_timeout, cfg.slots.clone(), projects);
 
+    let shutdown = shutdown_signal();
+    tokio::pin!(shutdown);
     loop {
         tokio::select! {
             result = client::run_session(&cfg, &mut collector, &backups, &mut backup_out, &mut cron_out) => match result {
@@ -234,7 +237,7 @@ async fn main() -> ExitCode {
                 }
                 Ok(()) => {}
             },
-            _ = shutdown_signal() => {
+            _ = &mut shutdown => {
                 info!("shutting down");
                 return ExitCode::SUCCESS;
             }
@@ -242,7 +245,7 @@ async fn main() -> ExitCode {
 
         tokio::select! {
             _ = tokio::time::sleep(backoff) => {}
-            _ = shutdown_signal() => return ExitCode::SUCCESS,
+            _ = &mut shutdown => return ExitCode::SUCCESS,
         }
     }
 }
@@ -250,6 +253,24 @@ async fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // The connection can end at the moment the agent is told to stop, so that
+    // nothing polls the future when the signal arrives.
+    #[tokio::test]
+    async fn sigterm_between_polls_is_not_lost() {
+        let shutdown = shutdown_signal();
+        tokio::pin!(shutdown);
+        tokio::select! {
+            biased;
+            _ = &mut shutdown => panic!("no signal was sent"),
+            _ = std::future::ready(()) => {}
+        }
+        nix::sys::signal::raise(nix::sys::signal::Signal::SIGTERM).unwrap();
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        tokio::time::timeout(Duration::from_secs(5), shutdown)
+            .await
+            .expect("the signal was lost");
+    }
 
     #[test]
     fn hub_address_defaults_port() {
