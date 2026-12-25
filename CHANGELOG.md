@@ -6,11 +6,21 @@ User-facing changes to VPS Pilot. The format follows
 
 ## Unreleased
 
+## v0.10.0 - 2026-12-25
+
+Cleanup before v1.0.0, which will keep settings, config fields, the agent
+protocol and MCP tools stable for all of 1.x. See
+[Versions and compatibility](https://vpspilot.dev/docs/compatibility/).
+
 ### Upgrade notes
 - Email alerts now need an SMTP server with encryption and a valid
   certificate, unless it's on the same machine as the hub. After the upgrade,
   send a test email from **Settings → Notifications**. If your server has a
   self-signed certificate or no encryption, set `MAIL_TLS_SKIP_VERIFY=true`.
+- Scripts that pipe a password into `-create-superuser` need one of at least 8
+  characters.
+- Agents from v0.9.1 work with this hub. Upgrade them to get the check for
+  unknown config fields.
 
 ### Added
 - The agent reports unknown fields in `config.vpspilot.json`, such as

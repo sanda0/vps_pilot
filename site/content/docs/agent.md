@@ -34,7 +34,7 @@ it on the server:
 
 ```sh
 curl -fsSL https://vpspilot.dev/install-agent.sh \
-  | sudo VPS_PILOT_TOKEN=vpsp1.… sh -s -- --hub hub.example.com:55001 --version v0.9.1
+  | sudo VPS_PILOT_TOKEN=vpsp1.… sh -s -- --hub hub.example.com:55001 --version v0.10.0
 ```
 
 The script:
@@ -63,7 +63,7 @@ saved ones.
 Each release has `vps-pilot-agent_<version>_amd64.deb` and `_arm64.deb`.
 
 ```sh
-sudo apt install ./vps-pilot-agent_0.9.1_amd64.deb
+sudo apt install ./vps-pilot-agent_0.10.0_amd64.deb
 ```
 
 The package installs `/usr/bin/vps-pilot-agent` and the systemd unit, and
