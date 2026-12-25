@@ -236,119 +236,17 @@ The agent enrolls, saves its credentials to `/var/lib/vps-pilot-agent/state.json
 
 ---
 
-## 🚩 CLI Flags
+## Development
 
-All flags are passed directly to the `vps_pilot` binary:
-
-| Flag                | Default  | Description                             |
-|---------------------|----------|-----------------------------------------|
-| `-port`             | `8080`   | HTTP server port                        |
-| `-agent-port`       | `55001`  | Agent channel (TLS) port; also `AGENT_PORT` |
-| `-agent-tls-cert` / `-agent-tls-key` | self-signed in `$DB_PATH/tls` | Your own certificate for the agent channel; also `AGENT_TLS_CERT` / `AGENT_TLS_KEY` |
-| `-migrate`          | —        | Run database migrations and exit        |
-| `-create-superuser` | —        | Create an admin user interactively and exit |
-
-**Examples:**
-
-```sh
-# Run on a custom port
-./vps_pilot -port 3000
-
-# Only run migrations (no server started)
-./vps_pilot -migrate
-
-# Create an admin user
-./vps_pilot -create-superuser
-```
-
----
-
-## 🔧 Development
-
-From the repo root (`make help` lists every task):
+You need Go 1.25+, Bun, stable Rust and `make`:
 
 ```sh
 cp server/.env.example server/.env
-make install migrate superuser       # one-time setup
-make dev                             # hub on :8080 (hot reload with air) + dashboard on http://localhost:5173
-make agent VPS_PILOT_TOKEN=vpsp1...  # run a local agent; later runs are just `make agent`
-make agent PROJECT_DIRS=~/vpspilot-demo  # look for projects only there (default: /var/www,/home)
-make agent-reset                     # forget the local agent's enrollment
-make lint test                       # before pushing
+make install migrate superuser   # one-time setup
+make dev                         # hub on :8080, dashboard on http://localhost:5173
 ```
 
-### Working on the website
-
-The website and docs at [vpspilot.dev](https://vpspilot.dev) live in [`site/`](site/) and are built with [Hugo](https://gohugo.io) **v0.167.0** (the standard edition is enough; no Node needed). On Ubuntu, install that exact version from the release:
-
-```sh
-curl -fsSLO https://github.com/gohugoio/hugo/releases/download/v0.167.0/hugo_0.167.0_linux-amd64.deb
-sudo apt install ./hugo_0.167.0_linux-amd64.deb
-```
-
-Then `make site-dev` previews it at http://localhost:1313 and `make site-build` builds it into `site/public/`. Pushes to `main` that touch `site/` deploy it to GitHub Pages.
-
----
-
-## ⚙️ Configuration
-
-### Email Alerts
-Configure in `.env`:
-```sh
-MAIL_HOST=smtp.gmail.com
-MAIL_PORT=587
-MAIL_USERNAME=your-email@gmail.com
-MAIL_PASSWORD=your-app-password
-MAIL_FROM_ADDRESS=noreply@example.com
-```
-Restart the hub, then add the recipient as an Email destination under **Settings → Notifications**.
-
-### Slack Alerts
-1. Go to your Slack workspace → **Apps → Incoming Webhooks**
-2. Create a new webhook for your desired channel
-3. Copy the webhook URL and add it as a Slack destination under **Settings → Notifications**
-
-### Discord Alerts
-1. Go to your Discord server settings → **Integrations → Webhooks**
-2. Create a new webhook for your desired channel
-3. Copy the webhook URL and add it as a Discord destination under **Settings → Notifications**
-
----
-
-## 📂 Project Structure
-
-```sh
-vps_pilot/
-├── agent/                   # Rust agent (one per server)
-├── client/                  # React + Vite dashboard (built into server/cmd/app/dist)
-│   └── src/
-│       ├── components/      # Reusable UI components
-│       ├── pages/           # Page components
-│       ├── hooks/           # Custom React hooks
-│       └── lib/             # Utilities and API client
-├── server/                  # Go backend
-│   ├── cmd/
-│   │   ├── app/             # HTTP server + embedded UI
-│   │   │   └── dist/        # Embedded UI files (generated, gitignored)
-│   │   └── cli/             # CLI tools (migrations, superuser)
-│   ├── internal/
-│   │   ├── db/              # Database layer (SQLC + migrations)
-│   │   ├── handlers/        # HTTP handlers
-│   │   ├── services/        # Business logic
-│   │   ├── middleware/       # HTTP middleware
-│   │   ├── agentauth/       # Agent enrollment and keys
-│   │   ├── tcpserver/       # Agent channel (TLS)
-│   │   └── utils/           # Utilities
-│   ├── data/                # SQLite databases (gitignored)
-│   ├── main.go              # Entry point
-│   └── vps_pilot            # Compiled binary (gitignored)
-├── docs/                    # Documentation, agent protocol
-├── build.sh                 # Full build script
-├── Makefile                 # Development tasks
-└── SCOPE.md                 # What VPS Pilot does and doesn't do
-```
-
----
+[CONTRIBUTING.md](CONTRIBUTING.md) covers running a local agent, the repository layout and how to send a pull request. The hub and agent talk over a [documented protocol](docs/PROTOCOL.md).
 
 ## 🚀 Production Install
 
