@@ -32,19 +32,10 @@
   </div>
 </section>
 
-<section class="section section-tight" aria-label="Screenshot">
+<section class="section section-tight" aria-label="Video tour">
   <div class="container">
-    {{- /* One screenshot per theme; CSS shows the one matching the page. */}}
-    {{- if and (fileExists "static/screenshot-light.png") (fileExists "static/screenshot-dark.png") }}
-    {{- $alt := "The VPS Pilot dashboard showing CPU, memory, disk and network charts for a server" }}
-    <img class="screenshot screenshot-light" src="{{ "screenshot-light.png" | relURL }}" alt="{{ $alt }}" width="2160" height="1650" loading="lazy">
-    <img class="screenshot screenshot-dark" src="{{ "screenshot-dark.png" | relURL }}" alt="{{ $alt }}" width="2160" height="1650" loading="lazy">
-    {{- else }}
-    <div class="screenshot-placeholder">
-      <p><strong>Dashboard screenshot coming soon</strong></p>
-      <p>Placeholder: add <code>site/static/screenshot-light.png</code> and <code>screenshot-dark.png</code></p>
-    </div>
-    {{- end }}
+    {{- /* Silent. site.js plays it once it's in view, unless the visitor prefers reduced motion. */}}
+    <video class="tour" data-tour src="{{ "tour.mp4" | relURL }}" poster="{{ "tour-poster.webp" | relURL }}" width="1600" height="900" controls muted playsinline preload="none" aria-label="A 40 second tour of the dashboard: servers, live metrics, systemd services, running a deploy command, following logs and making a backup"></video>
   </div>
 </section>
 
