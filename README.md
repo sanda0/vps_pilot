@@ -134,107 +134,37 @@ The `database` and `s3` keys are the *names* of variables in `env_file`, so pass
 
 ---
 
-## 📦 Quick Start
+## Install
 
-### Prerequisites
-- **Go** 1.25+ ([install](https://go.dev/doc/install))
-- **Bun** ([install](https://bun.sh/)) for the dashboard
-- **Rust** stable ([install](https://rustup.rs/)) for the agent
-- **Git**
+### 1. Install the hub
 
----
-
-### 1. Clone the Repository
-```sh
-git clone https://github.com/sanda0/vps_pilot.git
-cd vps_pilot
-```
-
----
-
-### 2. Build Single Executable (Recommended)
-
-The `build.sh` script (or `make build`) installs dashboard dependencies, builds the UI into the Go binary, and builds the agent.
+On a Linux server (amd64 or arm64):
 
 ```sh
-chmod +x build.sh
-./build.sh
+curl -fsSL https://vpspilot.dev/install-hub.sh | sudo sh
 ```
 
-What it does:
-1. Installs dashboard dependencies with bun (if needed)
-2. Builds the dashboard straight into `server/cmd/app/dist/`
-3. Compiles the Go binary with the UI embedded
-4. Builds the agent with cargo (skipped if cargo isn't installed)
+This installs the latest release as a systemd service and creates your admin login. On Debian and Ubuntu, give it a domain and it also sets up Nginx or Apache with a Let's Encrypt certificate.
 
-**Output:** `server/vps_pilot` (hub) and `agent/target/release/vps-pilot-agent` (agent)
+Open port `55001` for the agents, plus `80` and `443` with a domain or `8080` without one.
 
----
-
-### 3. Configure Environment
+<details>
+<summary>Use Docker Compose instead</summary>
 
 ```sh
-cd server
-cp .env.example .env
+git clone https://github.com/sanda0/vps_pilot.git && cd vps_pilot
+echo "TOKEN_SECRET=$(openssl rand -hex 32)" > .env
+docker compose up -d --build
+docker compose exec hub /vps_pilot -create-superuser
 ```
 
-The defaults work as they are. The settings (`TOKEN_SECRET`, `DB_PATH`, `TOKEN_LIFESPAN`, `COOKIE_SECURE`, `AGENT_PORT`, SMTP for email alerts) are explained in [`server/.env.example`](server/.env.example).
+</details>
 
----
+### 2. Connect a server
 
-### 4. Run Database Migrations & Create Superuser
+Log in, open **Nodes → Add node**, and run the command it shows on the server you want to watch. The agent installs as a systemd service, and the server appears in the dashboard.
 
-Migrations run automatically on startup, but you can also run them manually:
-
-```sh
-cd server
-./vps_pilot -migrate
-```
-
-Then create your admin account:
-
-```sh
-./vps_pilot -create-superuser
-```
-
-Enter an email address and a password at the prompts. Use them to sign in to the dashboard.
-
----
-
-### 5. Start the Server
-
-```sh
-cd server
-./vps_pilot
-```
-
-By default the server listens on port **8080**. To use a different port:
-
-```sh
-./vps_pilot -port 9090
-```
-
----
-
-### 6. Access the Dashboard
-
-Open your browser: **http://localhost:8080**
-
-Log in with the credentials you created in step 4.
-
----
-
-### 7. Connect a Server (Agent)
-
-In the dashboard, open **Nodes → Add node**, copy the install command and run it on the server. It downloads the agent for the server's architecture, checks it against `SHA256SUMS`, and installs it as a systemd service. Each release also has a `.deb`, and you can run the binary by hand:
-
-```sh
-VPS_PILOT_TOKEN=vpsp1.… ./vps-pilot-agent --hub your-hub.example.com
-```
-
-The agent enrolls, saves its credentials to `/var/lib/vps-pilot-agent/state.json`, and doesn't need the token again. It dials out to the hub's agent port (`55001`), so the server needs no open ports. See the [agent docs](https://vpspilot.dev/docs/agent/) and [agent/README.md](agent/README.md) for options and exit codes.
-
----
+See [Install the hub](https://vpspilot.dev/docs/install/) for unattended installs, upgrades and reverse proxies, or [build from source](https://vpspilot.dev/docs/building/).
 
 ## Development
 
@@ -247,33 +177,6 @@ make dev                         # hub on :8080, dashboard on http://localhost:5
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) covers running a local agent, the repository layout and how to send a pull request. The hub and agent talk over a [documented protocol](docs/PROTOCOL.md).
-
-## 🚀 Production Install
-
-On a Linux server, one command installs the latest release as a systemd
-service and creates the first admin. Given a domain, it also puts Nginx or
-Apache in front of the hub and gets an HTTPS certificate from Let's Encrypt
-(Debian and Ubuntu):
-
-```sh
-curl -fsSL https://vpspilot.dev/install-hub.sh | sudo sh
-```
-
-### 🐳 Docker
-
-From a clone of this repository:
-
-```sh
-echo "TOKEN_SECRET=$(openssl rand -hex 32)" > .env
-docker compose up -d --build
-docker compose exec hub /vps_pilot -create-superuser
-```
-
-The hub keeps its data in a named volume. See
-[Install the hub](https://vpspilot.dev/docs/install/) for both, and for
-moving an existing hub.
-
----
 
 ## 🔐 Security Notes
 
