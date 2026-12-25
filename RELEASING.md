@@ -99,8 +99,9 @@ backups, cron), then `1.0.0`.
      `site/content/docs/scope.md`, and any "coming soon" text or badge on the landing page
      (`site/layouts/index.html`);
    - update any page that describes what changed (limits, install steps);
-   - retake every website screenshot of a screen the release changed (the
-     landing page and the docs), so the site never shows an older dashboard.
+   - retake every website screenshot of a screen the release changed, and the
+     video tour (`site/static/tour.mp4`, `docs/tour.webp`) if it no longer
+     looks like the dashboard.
 2. **Release candidate.** After the PR is merged:
 
    ```sh

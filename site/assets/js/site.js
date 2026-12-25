@@ -1,5 +1,5 @@
 // VPS Pilot site: theme toggle, GitHub star count, copy buttons on code
-// blocks and the mobile docs menu. The saved theme is applied before first
+// blocks, the video tour and the mobile docs menu. The saved theme is applied before first
 // paint by the inline script in partials/head.html.
 (function () {
   var root = document.documentElement;
@@ -29,6 +29,23 @@
       if (!saved()) root.classList.toggle("dark", e.matches);
     });
   }
+})();
+
+// Play the landing page's tour the first time it's in view.
+(function () {
+  var tour = document.querySelector("[data-tour]");
+  if (!tour || !window.IntersectionObserver) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var observer = new IntersectionObserver(
+    function (entries) {
+      if (!entries[0].isIntersecting) return;
+      observer.disconnect();
+      // Refused (e.g. low power mode): the poster and controls are there.
+      tour.play().catch(function () {});
+    },
+    { threshold: 0.5 }
+  );
+  observer.observe(tour);
 })();
 
 // Copy buttons on code blocks.
