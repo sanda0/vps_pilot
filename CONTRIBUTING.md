@@ -48,8 +48,18 @@ make agent PROJECT_DIRS=~/vpspilot-demo  # look for projects only there
 make agent-reset                         # forget the enrollment
 ```
 
-`make help` lists every task. The README explains
-[working on the website](README.md#working-on-the-website).
+`make help` lists every task.
+
+## Working on the website
+
+The website and docs at [vpspilot.dev](https://vpspilot.dev) live in [`site/`](site/) and are built with [Hugo](https://gohugo.io) **v0.167.0** (the standard edition is enough; no Node needed). On Ubuntu, install that exact version from the release:
+
+```sh
+curl -fsSLO https://github.com/gohugoio/hugo/releases/download/v0.167.0/hugo_0.167.0_linux-amd64.deb
+sudo apt install ./hugo_0.167.0_linux-amd64.deb
+```
+
+Then `make site-dev` previews it at http://localhost:1313 and `make site-build` builds it into `site/public/`. Pushes to `main` that touch `site/` deploy it to GitHub Pages.
 
 ## Making a change
 
