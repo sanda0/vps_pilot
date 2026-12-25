@@ -42,6 +42,11 @@ protocol and MCP tools stable for all of 1.x. See
 - The hub's `-create-makefile` flag, which wrote a makefile for working on the
   hub's code. Use the repository's own `Makefile`.
 
+### Fixed
+- An agent told to stop at the moment its connection to the hub ended kept
+  running, for example when a server with both the hub and an agent shut down.
+  systemd then waited 90 seconds before killing it.
+
 ### Security
 - The hub checks the SMTP server's TLS certificate, and no longer sends the
   SMTP password or alerts to another machine without encryption.

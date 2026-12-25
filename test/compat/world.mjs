@@ -35,9 +35,16 @@ function start(bin, args, env, log) {
   return child;
 }
 
+// Agents before v0.10.0 can miss SIGTERM if their connection ends at the same
+// moment, so don't wait forever.
 export async function stop(child) {
   child.kill();
+  const timer = setTimeout(() => {
+    console.log(`note  ${child.spawnfile} ignored SIGTERM, killing it`);
+    child.kill("SIGKILL");
+  }, 5000);
   await child.exited;
+  clearTimeout(timer);
 }
 
 // World is one hub's data directory and one server with a project.
