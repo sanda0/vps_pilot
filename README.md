@@ -3,6 +3,8 @@
 VPS Pilot is a **server monitoring and management platform** designed for private VPS servers.  
 It provides real-time monitoring, systemd service monitoring, alerting, and project management (run declared commands, read logs, back up, cron jobs) — all from a single dashboard. Agents dial out to the hub, so your servers need no open ports.
 
+[![A tour of the VPS Pilot dashboard: servers, live metrics, services, running a deploy, logs and backups](docs/tour.webp)](https://vpspilot.dev)
+
 ---
 
 ## ✨ Features
