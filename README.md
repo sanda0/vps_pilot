@@ -7,133 +7,6 @@ It provides real-time monitoring, systemd service monitoring, alerting, and proj
 
 ---
 
-## ✨ Features
-
-### 📊 Real-time Monitoring
-- A lightweight Rust agent ([agent/](agent/)) on each node (server), enrolled with a one-time join token
-- Agents send system metrics to the central server over TLS ([protocol](docs/PROTOCOL.md)):
-  - **CPU usage**
-  - **Memory usage**
-  - **Network statistics**
-  - **Disk usage** of the root filesystem
-- Metrics are visualized in the dashboard with selectable time ranges:
-  - 5 minutes, 15 minutes, 1 hour, 1 day, 2 days, 7 days
-- Real-time updates via WebSocket connection
-- Interactive charts with historical data
-
----
-
-### 🧩 Service Monitoring
-- Every systemd service on each server, read by the agent over D-Bus without root: state, uptime, restarts, memory and CPU
-- Filter by running, failed or starred, and search
-- Star the services that matter and get alerted when one fails, goes away, keeps restarting or recovers
-- Read-only: restarting a service is a command you declare in `config.vpspilot.json`
-
----
-
-### 🚨 Smart Alerting
-- Configure alerts based on metric thresholds, or on starred services
-- Admins set where alerts go once, under **Settings → Notifications**, with a test button:
-  - **Discord** ✅
-  - **Email** ✅
-  - **Slack** ✅
-- Alert conditions on CPU, memory, disk, network and services
-
----
-
-### 🤖 AI Assistants (MCP)
-- Connect Claude Code, Claude Desktop or another MCP client to the hub at `/mcp`, with a token from **Settings → API tokens**
-- Viewer tokens read what the dashboard shows. Operator tokens can also run declared commands, start backups and rescan projects
-- Admins see every call under **Settings → Audit log**
-- What the tools return goes to the AI provider: read [AI assistants](https://vpspilot.dev/docs/mcp/) first
-
----
-
-### 🚀 Projects Management
-- Each node can have multiple projects; each needs a `config.vpspilot.json` in its directory
-- Agents find these files under their project directories (`--projects-dir`, default `/var/www` and `/home`, 4 levels deep) and report them to the hub
-- Per node, in **Projects → Scan settings**: automatic scan on/off, scan interval, **Rescan now**, and the problems from the last scan (broken configs, rejected paths)
-- **Projects → Add project** points a node's agent at a directory the search doesn't reach. The agent only accepts it inside its project directories unless started with `--allow-any-project-path`
-- **Run** a command declared in the file from the project page, with live output and a history of every run. The agent runs it as the owner of `config.vpspilot.json`
-- **Read** the files in the log folders the file declares from the project page, and follow one live. The agent reads them as the owner of `config.vpspilot.json`
-- **Back up** the folders, env file and database dump the file declares into a zip on the server, on a schedule set in the file or with **Back up now**, and optionally upload it to S3-compatible storage. The agent backs up as the owner of `config.vpspilot.json`
-- **Cron jobs**: the agent runs the commands the file lists under `cron` on their schedules, as the owner of `config.vpspilot.json`, even while the hub is down. The project page shows each job's last run, status and output
-
-**Sample `config.vpspilot.json`:**
-```json
-{
-  "name": "meta ads dashboard",
-  "tech": ["laravel", "react", "mysql"],
-  "logs": ["storage/logs"],
-  "commands": [
-    { "name": "node build", "command": "npm run build" },
-    { "name": "php build", "command": "composer install" },
-    { "name": "scheduler", "command": "php artisan schedule:run" }
-  ],
-  "cron": [
-    { "command": "scheduler", "schedule": "* * * * *" }
-  ],
-  "backups": {
-    "env_file": ".env",
-    "zip_file_name": "project_backup",
-    "database": {
-      "connection": "DB_CONNECTION",
-      "host": "DB_HOST",
-      "port": "DB_PORT",
-      "username": "DB_USERNAME",
-      "password": "DB_PASSWORD",
-      "database_name": "DB_DATABASE"
-    },
-    "dir": [
-      "storage/app",
-      "database/companies"
-    ],
-    "schedule": "daily",
-    "at": "03:00",
-    "local_dir": "../backups/meta-ads",
-    "retention_days": 7,
-    "s3": {
-      "access_key": "S3_ACCESS_KEY",
-      "secret_key": "S3_SECRET_KEY",
-      "bucket": "my-backups",
-      "region": "us-east-1",
-      "endpoint": "https://us-east-1.linodeobjects.com",
-      "prefix": "meta-ads/"
-    }
-  }
-}
-```
-
-The `database` and `s3` keys are the *names* of variables in `env_file`, so passwords and keys stay on the server. Every field is described in the [projects docs](https://vpspilot.dev/docs/projects/).
-
----
-
-### ⏲️ Cron Jobs
-- Each `cron` entry names one of the project's `commands` and a five-field schedule (or `@hourly`, `@daily`, `@weekly`, `@monthly`) in the server's time zone
-- The agent runs the jobs itself, with the same checks as **Run**, and skips a run that would overlap the same command
-- The project's **Cron jobs** card shows each job's schedule, last run, status and output, and its recent runs. The dashboard can't add, change or start a job
-
----
-
-## 🛠️ Tech Stack
-
-| Component          | Technology        |
-|--------------------|-------------------|
-| **Agent**          | Rust              |
-| **Central Server** | Golang            |
-| **Dashboard**      | React + Vite      |
-| **Database**       | SQLite (dual DB)  |
-| **Deployment**     | Single executable |
-
-### Architecture
-- **Operational DB**: Users, nodes, alerts, projects, command runs, backup runs, API tokens, MCP audit log
-- **Timeseries DB**: Metrics data (CPU, Memory, Network stats)
-- **Embedded UI**: React app bundled into Go binary
-- **Agent channel**: TLS server that receives metrics from enrolled agents (default port `55001`)
-- **HTTP/WebSocket**: REST API + real-time data streaming (default port `8080`)
-
----
-
 ## Install
 
 ### 1. Install the hub
@@ -165,6 +38,43 @@ docker compose exec hub /vps_pilot -create-superuser
 Log in, open **Nodes → Add node**, and run the command it shows on the server you want to watch. The agent installs as a systemd service, and the server appears in the dashboard.
 
 See [Install the hub](https://vpspilot.dev/docs/install/) for unattended installs, upgrades and reverse proxies, or [build from source](https://vpspilot.dev/docs/building/).
+
+## Features
+
+- **[Metrics](https://vpspilot.dev/docs/):** live CPU, memory, disk and network charts, with up to 7 days of history.
+- **[Services](https://vpspilot.dev/docs/services/):** the state, uptime, restarts, memory and CPU of every systemd service.
+- **[Alerts](https://vpspilot.dev/docs/alerts/):** Discord, Slack or email when a metric crosses a threshold or a starred service fails.
+- **[Commands](https://vpspilot.dev/docs/projects/#run-a-command):** run a deploy or build from the dashboard, with live output and a history of every run.
+- **[Logs](https://vpspilot.dev/docs/projects/#read-logs):** read your projects' log files and follow them live.
+- **[Backups](https://vpspilot.dev/docs/projects/#back-up):** folders, env file and database dump, on a schedule, with optional upload to S3-compatible storage.
+- **[Cron jobs](https://vpspilot.dev/docs/projects/#cron-jobs):** scheduled by the agent, so they run even while the hub is down.
+- **[AI assistants](https://vpspilot.dev/docs/mcp/):** a built-in MCP server for Claude Code, Claude Desktop and other clients, with role-limited tokens and an audit log.
+- **[Users and roles](https://vpspilot.dev/docs/users/):** viewer, operator and admin accounts.
+
+## You decide what it can do
+
+Metrics and services work as soon as the agent is connected. For commands, logs, backups and cron jobs, add a `config.vpspilot.json` to the project's folder on the server:
+
+```json
+{
+  "name": "shop",
+  "commands": [
+    { "name": "deploy", "command": "./deploy.sh" },
+    { "name": "scheduler", "command": "php artisan schedule:run" }
+  ],
+  "cron": [{ "command": "scheduler", "schedule": "* * * * *" }],
+  "logs": ["storage/logs"]
+}
+```
+
+- **The hub sends command names, never command strings.** The agent looks the name up in this file, so even a compromised hub can't run anything you didn't write there.
+- **Commands run as the owner of the file**, not automatically as root.
+- **Secrets stay on the server.** Backups read database passwords and S3 keys from the project's env file and never send them to the hub.
+- **The agent connection uses TLS.** Join tokens work once and expire after an hour.
+
+By default, the agent looks for projects in `/var/www` and `/home`. See [every config field](https://vpspilot.dev/docs/projects/) and the [security docs](https://vpspilot.dev/docs/security/).
+
+VPS Pilot doesn't deploy from Git, provision servers, orchestrate containers or give you a remote shell. [SCOPE.md](SCOPE.md) explains where the line is.
 
 ## Development
 
